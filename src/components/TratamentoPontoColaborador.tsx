@@ -13,8 +13,15 @@ import {
   anexarEvidenciaTratamento,
   baixarEvidenciaTratamento,
   createTratamento,
+  desconsiderarTratamento,
   obterUrlEvidenciaTratamento,
 } from "../api/tratamentos";
+import {
+  EventosCorretosEditor,
+  eventosCorretosParaApi,
+  type EventoCorretoLinha,
+} from "./EventosCorretosEditor";
+import { ROTULOS } from "./LancarJornadaInteira";
 import { EvidenciasAnexo } from "../components/EvidenciasAnexo";
 import { LancarJornadaInteira } from "../components/LancarJornadaInteira";
 import { baixarCsvTabela, imprimirTabela } from "../utils/exportarTabelaModal";
@@ -77,6 +84,58 @@ export function TratamentoPontoColaborador({
   // ser enviado, quando são subidos em seguida (o backend exige que o
   // tratamento já exista pra vincular a evidência a ele).
   const [evidenciasParaAnexar, setEvidenciasParaAnexar] = useState<File[]>([]);
+  // Rodada 807: desconsiderar um ajuste lançado errado (qualquer tipo de registro) e, se quiser,
+  // lançar junto o que aconteceu de fato.
+  const [desconsiderando, setDesconsiderando] = useState<TratamentoPonto | null>(null);
+  const [motivoDesconsiderar, setMotivoDesconsiderar] = useState("");
+  const [eventosCorretos, setEventosCorretos] = useState<EventoCorretoLinha[]>([]);
+  const [salvandoDesconsiderar, setSalvandoDesconsiderar] = useState(false);
+  const [erroDesconsiderar, setErroDesconsiderar] = useState<string | null>(null);
+
+  function abrirDesconsiderar(t: TratamentoPonto) {
+    setDesconsiderando(t);
+    setMotivoDesconsiderar("");
+    setEventosCorretos([]);
+    setErroDesconsiderar(null);
+  }
+
+  async function onConfirmarDesconsiderar() {
+    if (!desconsiderando) return;
+    if (motivoDesconsiderar.trim().length < 10) {
+      setErroDesconsiderar("Explique o motivo (pelo menos 10 caracteres).");
+      return;
+    }
+    if (eventosCorretos.some((l) => !l.horario)) {
+      setErroDesconsiderar("Informe o horário de cada evento adicionado (ou tire a linha).");
+      return;
+    }
+    setSalvandoDesconsiderar(true);
+    setErroDesconsiderar(null);
+    try {
+      await desconsiderarTratamento(motoristaId, desconsiderando.id, {
+        motivo: motivoDesconsiderar.trim(),
+        eventosNovos: eventosCorretosParaApi(eventosCorretos),
+      });
+      setDesconsiderando(null);
+      await onAtualizar();
+    } catch (err) {
+      setErroDesconsiderar(mensagemDoErro(err, "Não foi possível desconsiderar o ajuste."));
+    } finally {
+      setSalvandoDesconsiderar(false);
+    }
+  }
+
+  /** "Desconsiderado" / "Desconsidera ..." / "Vale". */
+  function situacaoDoAjuste(t: TratamentoPonto): string {
+    if (t.anulaTratamentoId) {
+      const alvo = t.anulaTratamento;
+      return alvo
+        ? `Desconsidera o ajuste "${ROTULOS[alvo.tipoEvento] ?? alvo.tipoEvento}" de ${formatarRegistro(alvo.timestampEvento, t.fusoOffsetMin)}`
+        : "Desconsidera outro ajuste";
+    }
+    if (t.anuladoPor) return `Desconsiderado: ${t.anuladoPor.motivo}`;
+    return "Vale";
+  }
 
   const MAXIMO_EVIDENCIAS_POR_TRATAMENTO = 4;
   const TAMANHO_MAXIMO_EVIDENCIA_BYTES = 25 * 1024 * 1024;
@@ -188,6 +247,7 @@ export function TratamentoPontoColaborador({
       t.usuario?.nome ?? t.usuarioId,
       new Date(t.createdAt).toLocaleString("pt-BR"),
       String(t.evidencias?.length ?? 0),
+      situacaoDoAjuste(t),
     ]);
   }
   const CABECALHOS_RELATORIO_TRATAMENTOS = [
@@ -197,6 +257,7 @@ export function TratamentoPontoColaborador({
     "Lançado por",
     "Lançado em",
     "Evidências",
+    "Situação",
   ];
   function rotuloPeriodoTratamentos() {
     const { dataInicio, dataFim } = listaTratamentos;
@@ -426,6 +487,57 @@ export function TratamentoPontoColaborador({
             {rotuloPeriodoTratamentos()}).
           </span>
         </div>
+        {/* Rodada 807: desconsiderar um ajuste lançado errado. */}
+        {desconsiderando && (
+          <div
+            className="card"
+            style={{ border: "1px solid #b91c1c", padding: 12, margin: "8px 0" }}
+          >
+            <strong>
+              Desconsiderar o ajuste "{ROTULOS[desconsiderando.tipoEvento] ?? desconsiderando.tipoEvento}" de{" "}
+              {formatarRegistro(desconsiderando.timestampEvento, desconsiderando.fusoOffsetMin)}
+            </strong>
+            <p style={{ fontSize: 12 }}>
+              O ajuste original continua guardado (não é apagado); ele só deixa de contar no
+              cálculo, no espelho e no AEJ. Se o que aconteceu de fato foi diferente (ex.: o
+              colaborador dirigiu depois do descanso), informe abaixo, em ordem, os eventos certos:
+              eles são conferidos e lançados junto.
+            </p>
+            <EventosCorretosEditor
+              linhas={eventosCorretos}
+              onChange={setEventosCorretos}
+              funcao={motorista?.funcao}
+            />
+            <textarea
+              maxLength={400}
+              rows={2}
+              style={{ width: "100%", marginTop: 8 }}
+              placeholder="Motivo (obrigatório, pelo menos 10 caracteres)"
+              value={motivoDesconsiderar}
+              onChange={(e) => setMotivoDesconsiderar(e.target.value)}
+            />
+            {erroDesconsiderar && (
+              <p style={{ color: "#b91c1c", fontSize: 12 }}>{erroDesconsiderar}</p>
+            )}
+            <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+              <button
+                type="button"
+                disabled={salvandoDesconsiderar}
+                onClick={onConfirmarDesconsiderar}
+              >
+                {salvandoDesconsiderar ? "Salvando..." : "Desconsiderar"}
+              </button>
+              <button
+                type="button"
+                className="secondary"
+                disabled={salvandoDesconsiderar}
+                onClick={() => setDesconsiderando(null)}
+              >
+                Cancelar
+              </button>
+            </div>
+          </div>
+        )}
         <ControlesListaPaginada
           ordem={listaTratamentos.ordem}
           onAlternarOrdem={listaTratamentos.alternarOrdem}
@@ -455,12 +567,20 @@ export function TratamentoPontoColaborador({
                 <th>Lançado por</th>
                 <th>Quando</th>
                 <th>Evidências (prova do fechamento)</th>
+                <th>Situação</th>
               </tr>
             </thead>
             <tbody>
               {listaTratamentos.itensExibidos.map((t) => (
-                <tr key={t.id}>
-                  <td>{t.tipoEvento}</td>
+                <tr
+                  key={t.id}
+                  style={
+                    t.anuladoPor || t.anulaTratamentoId
+                      ? { color: "#6b7280", textDecoration: t.anuladoPor ? "line-through" : undefined }
+                      : undefined
+                  }
+                >
+                  <td>{ROTULOS[t.tipoEvento] ?? t.tipoEvento}</td>
                   <td>
                     {formatarRegistro(t.timestampEvento, t.fusoOffsetMin)}
                   </td>
@@ -489,6 +609,19 @@ export function TratamentoPontoColaborador({
                         )
                       }
                     />
+                  </td>
+                  <td style={{ maxWidth: 220, textDecoration: "none" }}>
+                    <div style={{ fontSize: 12 }}>{situacaoDoAjuste(t)}</div>
+                    {!t.anuladoPor && !t.anulaTratamentoId && (
+                      <button
+                        type="button"
+                        className="secondary"
+                        style={{ marginTop: 4 }}
+                        onClick={() => abrirDesconsiderar(t)}
+                      >
+                        Desconsiderar
+                      </button>
+                    )}
                   </td>
                 </tr>
               ))}

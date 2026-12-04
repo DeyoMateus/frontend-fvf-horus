@@ -49,6 +49,26 @@ export function createJornadaTratamento(
     .then((r) => r.data);
 }
 
+/**
+ * Rodada 807: desconsidera um ajuste lançado errado (o original continua guardado) e, se
+ * informado, lança junto os eventos que aconteceram de fato.
+ */
+export function desconsiderarTratamento(
+  motoristaId: string,
+  tratamentoId: string,
+  input: {
+    motivo: string;
+    eventosNovos?: { tipoEvento: TipoEvento; timestampEvento: string }[];
+  },
+) {
+  return api
+    .post(
+      `/motoristas/${motoristaId}/tratamentos-ponto/${tratamentoId}/desconsiderar`,
+      input,
+    )
+    .then((r) => r.data);
+}
+
 // Anexa uma evidência (print de rastreador, print de WhatsApp etc.) a um
 // tratamento já lançado , a lei exige prova junto de todo fechamento de
 // ponto feito pelo gestor (ver Rodada 26).

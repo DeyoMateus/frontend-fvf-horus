@@ -13,7 +13,8 @@ import {
   obterUrlEvidenciaSolicitacao,
   rejeitarSolicitacao,
 } from "../api/solicitacoesAjuste";
-import type { SolicitacaoAjustePonto } from "../api/types";
+import type { SolicitacaoAjustePonto, TipoEvento } from "../api/types";
+import { ROTULOS } from "../components/LancarJornadaInteira";
 import { EvidenciasAnexo } from "../components/EvidenciasAnexo";
 import { useConfirm } from "../components/ConfirmProvider";
 import { useToast } from "../components/ToastProvider";
@@ -25,6 +26,11 @@ import { PaginacaoPopup } from "../components/PaginacaoPopup";
 import { baixarCsvTabela } from "../utils/exportarTabelaModal";
 import { TextoLongo } from "../components/TextoLongo";
 import { mensagemDoErro } from "../utils/mensagemDoErro";
+import {
+  EventosCorretosEditor,
+  eventosCorretosParaApi,
+  type EventoCorretoLinha,
+} from "../components/EventosCorretosEditor";
 
 /** Instante -> "AAAA-MM-DDTHH:mm" no horário deste computador (campo datetime-local). */
 function paraCampoLocal(iso: string): string {
@@ -80,6 +86,11 @@ export function SolicitacoesAjustePage({
   const [horarioEditado, setHorarioEditado] = useState<Record<string, string>>(
     {},
   );
+  // Rodada 807: o que o colaborador fez depois da etapa que ficou aberta (qualquer etapa),
+  // informado pelo RH ao aprovar. Substitui o fechamento automático no mesmo horário.
+  const [intermediarios, setIntermediarios] = useState<
+    Record<string, EventoCorretoLinha[]>
+  >({});
 
   async function carregar() {
     setCarregando(true);
@@ -130,9 +141,17 @@ export function SolicitacoesAjustePage({
     const textoHorario = mudou
       ? `Horário corrigido: o motorista pediu ${new Date(s.timestampEvento).toLocaleString("pt-BR")} e será lançado ${horarioTexto}.`
       : `Horário: ${horarioTexto}, como o motorista pediu.`;
-    const textoFechamento =
-      s.tipoEvento === "FIM_JORNADA"
-        ? " Se o colaborador ainda estava num trecho aberto (ex.: descanso), esse trecho é encerrado no mesmo horário, junto com o fim da jornada."
+    const eventosInformados = eventosCorretosParaApi(intermediarios[id] ?? []);
+    if ((intermediarios[id] ?? []).some((l) => !l.horario)) {
+      toast.erro("Informe o horário de cada evento adicionado (ou tire a linha).");
+      return;
+    }
+    const textoFechamento = eventosInformados.length
+      ? ` Antes dele serão lançados ${eventosInformados.length} evento(s) informado(s) por você: ${eventosInformados
+          .map((e) => `${ROTULOS[e.tipoEvento]} ${new Date(e.timestampEvento).toLocaleString("pt-BR")}`)
+          .join("; ")}.`
+      : s.tipoEvento === "FIM_JORNADA"
+        ? " Se o colaborador ainda estava numa etapa aberta (direção, descanso, espera, parada...), essa etapa é encerrada no mesmo horário, junto com o fim da jornada. Se ele fez outras atividades depois, informe-as em \"O que aconteceu antes\"."
         : "";
     // Rodada 804: deixa explícito quando o ajuste desconsidera um ponto batido mais tarde.
     const corrigido = encaixe[id]?.corrigeRegistro
@@ -155,7 +174,13 @@ export function SolicitacoesAjustePage({
         id,
         motivo || undefined,
         mudou ? new Date(escolhido).toISOString() : undefined,
+        eventosInformados,
       );
+      setIntermediarios((m) => {
+        const resto = { ...m };
+        delete resto[id];
+        return resto;
+      });
       toast.sucesso("Pedido aprovado.");
       await carregar();
       await carregarHistorico();
@@ -306,7 +331,9 @@ export function SolicitacoesAjustePage({
           s.justificativa,
           new Date(s.createdAt).toLocaleString("pt-BR"),
           s.decididoEm ? new Date(s.decididoEm).toLocaleString("pt-BR") : "-",
-          ROTULO_STATUS[s.status] ?? s.status,
+          s.tratamentoPonto?.anuladoPor
+            ? "Aprovada (ajuste desconsiderado depois)"
+            : (ROTULO_STATUS[s.status] ?? s.status),
           s.decididoPorUsuario?.nome ?? "-",
           s.motivoDecisao ?? "-",
         ]),
@@ -449,6 +476,30 @@ export function SolicitacoesAjustePage({
                             }
                           />
                         </label>
+                        {/* Rodada 807: etapa aberta + atividades depois dela (qualquer etapa). */}
+                        {(encaixe[s.id]?.fechamentoAutomatico ||
+                          encaixe[s.id]?.ok === false ||
+                          (intermediarios[s.id] ?? []).length > 0) && (
+                          <details open={(intermediarios[s.id] ?? []).length > 0}>
+                            <summary style={{ fontSize: 12, cursor: "pointer" }}>
+                              O que aconteceu antes (o colaborador fez outras atividades depois da etapa aberta?)
+                            </summary>
+                            <p style={{ fontSize: 12, margin: "4px 0" }}>
+                              {encaixe[s.id]?.fechamentoAutomatico
+                                ? `Sem nada aqui, "${ROTULOS[encaixe[s.id].fechamentoAutomatico as TipoEvento] ?? encaixe[s.id].fechamentoAutomatico}" é lançado no mesmo horário do pedido. `
+                                : ""}
+                              Informe em ordem o fim da etapa aberta e o que veio depois, até o horário do pedido.
+                            </p>
+                            <EventosCorretosEditor
+                              linhas={intermediarios[s.id] ?? []}
+                              onChange={(linhas) =>
+                                setIntermediarios((m) => ({ ...m, [s.id]: linhas }))
+                              }
+                              funcao={s.motorista?.funcao}
+                              horarioInicial={horarioEditado[s.id] ?? paraCampoLocal(s.timestampEvento)}
+                            />
+                          </details>
+                        )}
                         <button
                           type="button"
                           disabled={processandoId === s.id}
@@ -636,6 +687,12 @@ export function SolicitacoesAjustePage({
                       >
                         {ROTULO_STATUS[s.status] ?? s.status}
                       </div>
+                      {/* Rodada 807: o ajuste gerado foi desconsiderado depois. */}
+                      {s.tratamentoPonto?.anuladoPor && (
+                        <div style={{ fontSize: 12, color: "#6b7280" }}>
+                          Ajuste desconsiderado depois: {s.tratamentoPonto.anuladoPor.motivo}
+                        </div>
+                      )}
                       {s.decididoPorUsuario?.nome && (
                         <div style={{ fontSize: 12, color: "#000000" }}>
                           por {s.decididoPorUsuario.nome}

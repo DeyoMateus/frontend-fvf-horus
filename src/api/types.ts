@@ -190,7 +190,7 @@ export type StatusSolicitacaoAjuste = "PENDENTE" | "APROVADA" | "REJEITADA";
 export interface SolicitacaoAjustePonto {
   id: string;
   motoristaId: string;
-  motorista?: { id: string; nome: string };
+  motorista?: { id: string; nome: string; funcao?: FuncaoColaborador };
   tipoEvento: TipoEvento;
   timestampEvento: string;
   justificativa: string;
@@ -201,6 +201,11 @@ export interface SolicitacaoAjustePonto {
   decididoEm?: string | null;
   motivoDecisao?: string | null;
   tratamentoPontoId?: string | null;
+  /** Rodada 807: o ajuste gerado pelo pedido e, se for o caso, a desconsideração dele. */
+  tratamentoPonto?: {
+    id: string;
+    anuladoPor: { id: string; motivo: string; createdAt: string } | null;
+  } | null;
   evidencias?: TratamentoPontoEvidencia[];
   createdAt: string;
 }
@@ -360,6 +365,16 @@ export interface TratamentoPonto {
   usuario?: { id: string; nome: string; email: string };
   motoristaCienciaEm?: string | null;
   evidencias?: TratamentoPontoEvidencia[];
+  /** Rodada 807: este lançamento desconsidera outro ajuste (lançado errado). */
+  anulaTratamentoId?: string | null;
+  anulaTratamento?: { id: string; tipoEvento: TipoEvento; timestampEvento: string } | null;
+  /** Rodada 807: preenchido quando este ajuste foi desconsiderado depois. */
+  anuladoPor?: {
+    id: string;
+    motivo: string;
+    createdAt: string;
+    usuario?: { nome: string } | null;
+  } | null;
 }
 
 export interface TratamentoPontoEvidencia {

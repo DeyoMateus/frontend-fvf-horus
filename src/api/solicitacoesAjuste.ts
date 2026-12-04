@@ -52,11 +52,14 @@ export function aprovarSolicitacao(
   motivoDecisao?: string,
   /** Rodada 789: horário corrigido pelo RH (ISO). Ausente = o horário pedido. */
   horarioAjustado?: string,
+  /** Rodada 807: o que o colaborador fez depois da etapa que ficou aberta (qualquer etapa). */
+  eventosIntermediarios?: { tipoEvento: string; timestampEvento: string }[],
 ) {
   return api
     .patch<SolicitacaoAjustePonto>(`/solicitacoes-ajuste-ponto/${id}/aprovar`, {
       motivoDecisao: motivoDecisao || undefined,
       horarioAjustado,
+      eventosIntermediarios: eventosIntermediarios?.length ? eventosIntermediarios : undefined,
     })
     .then((r) => {
       avisarPendenciasMudaram();

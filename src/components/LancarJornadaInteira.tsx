@@ -12,7 +12,7 @@ import {
   rotuloUtc,
 } from "../utils/fusoHorario";
 
-const ROTULOS: Record<TipoEvento, string> = {
+export const ROTULOS: Record<TipoEvento, string> = {
   INICIO_JORNADA: "Início de jornada",
   FIM_JORNADA: "Fim de jornada",
   INICIO_DIRECAO: "Início de direção",
