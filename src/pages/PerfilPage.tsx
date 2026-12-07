@@ -242,8 +242,8 @@ export function PerfilPage() {
       <AbasTopo abas={ABAS_CONFIGURACAO} />
 
       {aba === "usuario" && (
-        <>
-      <div className="card" style={{ maxWidth: 480, margin: "0 auto 20px" }}>
+        <div className="config-grade">
+      <div className="card">
         <h3 style={{ marginTop: 0 }}>Dados do usuário</h3>
         <form onSubmit={onSubmit}>
           <label>Nome</label>
@@ -374,12 +374,12 @@ export function PerfilPage() {
       <MfaCard ativo={!!perfil?.mfaAtivo} validoAte={perfil?.mfaValidoAte} expirado={perfil?.mfaExpirado} onMudou={() => obterMeuPerfil().then(setPerfil).catch(() => undefined)}
       />
 
-        </>
+        </div>
       )}
 
       {aba === "gr" && (
-        <>
-      <div className="card" style={{ maxWidth: 480, margin: "16px auto 0" }}>
+        <div className="config-grade">
+      <div className="card">
         <h3 style={{ marginTop: 0 }}>Gerenciamento de Risco (GR)</h3>
         <form onSubmit={salvarGr}>
           {perfil?.papel === "ADMIN" && !perfil.adminPrincipal && (
@@ -500,12 +500,12 @@ export function PerfilPage() {
           </div>
         </form>
       </div>
-        </>
+        </div>
       )}
 
       {aba === "privacidade" && (
-        <>
-      <div className="card" style={{ maxWidth: 480, margin: "0 auto 20px" }}>
+        <div className="config-grade">
+      <div className="card">
         <h3 style={{ marginTop: 0 }}>Política de Privacidade</h3>
         <p style={{ fontSize: 13, marginTop: 0 }}>
           Veja o texto da política que você aceitou ao entrar no painel.
@@ -534,7 +534,7 @@ export function PerfilPage() {
         )}
       </div>
 
-      <div className="card" style={{ maxWidth: 480, margin: "0 auto 20px" }}>
+      <div className="card">
         <h3 style={{ marginTop: 0 }}>Termo de responsabilidade</h3>
         <p style={{ fontSize: 13, marginTop: 0 }}>
           Veja o termo de responsabilidade do usuário do painel que você aceitou.
@@ -548,7 +548,7 @@ export function PerfilPage() {
         )}
       </div>
 
-        </>
+        </div>
       )}
     </div>
   );

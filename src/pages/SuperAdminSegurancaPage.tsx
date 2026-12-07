@@ -37,6 +37,7 @@ export function SuperAdminSegurancaPage() {
       </p>
       {erro && <p className="error-text">{erro}</p>}
       {mfaAtivo !== null && (
+        <div className="config-grade">
         <MfaCard
           ativo={mfaAtivo}
           validoAte={validoAte}
@@ -48,6 +49,7 @@ export function SuperAdminSegurancaPage() {
             desativar: desativarMfaSuperAdmin,
           }}
         />
+        </div>
       )}
     </div>
   );

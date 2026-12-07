@@ -1505,3 +1505,22 @@ button.menu-download-item {
 button.menu-download-item:hover:not(:disabled) {
   background: #fff1e8;
 }
+
+/* Rodada 822: cartões da Configuração (Perfil) responsivos. Uma coluna no celular; em tela larga,
+   lado a lado com largura confortável, centralizados até 1200px. Cartão único fica até 760px. */
+.config-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr));
+  gap: 20px;
+  max-width: 1200px;
+  margin: 16px auto 0;
+  align-items: start;
+}
+.config-grade > .card {
+  margin: 0;
+}
+.config-grade > .card:only-child {
+  max-width: 760px;
+  width: 100%;
+  justify-self: center;
+}

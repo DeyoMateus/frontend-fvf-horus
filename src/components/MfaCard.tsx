@@ -103,7 +103,7 @@ export function MfaCard({
   }
 
   return (
-    <div className="card" style={{ maxWidth: 480, margin: "16px auto 0" }}>
+    <div className="card">
       <h3 style={{ marginTop: 0 }}>Verificação em duas etapas</h3>
 
       {etapa === "reservas" ? (
