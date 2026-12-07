@@ -1,7 +1,6 @@
 import { avisarPendenciasMudaram } from "../utils/avisarPendenciasMudaram";
 import { api } from "./client";
 import type { SolicitacaoAjustePonto } from "./types";
-import { baixarArquivo } from "../utils/baixarArquivo";
 
 /** "Caixa de entrada" do RH: todas as pendentes de qualquer motorista do grupo. */
 export function listSolicitacoesPendentes() {
@@ -77,24 +76,4 @@ export function rejeitarSolicitacao(id: string, motivoDecisao: string) {
       avisarPendenciasMudaram();
       return r.data;
     });
-}
-
-export async function baixarEvidenciaSolicitacao(
-  evidenciaId: string,
-  nomeArquivo: string,
-) {
-  const resposta = await api.get(
-    `/solicitacoes-ajuste-ponto/evidencias/${evidenciaId}`,
-    { responseType: "blob" },
-  );
-  baixarArquivo(new Blob([resposta.data]), nomeArquivo);
-}
-
-/** Mesma ideia de `obterUrlEvidenciaTratamento`, pro fluxo de solicitações de ajuste. */
-export async function obterUrlEvidenciaSolicitacao(evidenciaId: string) {
-  const resposta = await api.get(
-    `/solicitacoes-ajuste-ponto/evidencias/${evidenciaId}`,
-    { responseType: "blob" },
-  );
-  return window.URL.createObjectURL(new Blob([resposta.data]));
 }

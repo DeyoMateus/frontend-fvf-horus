@@ -1,16 +1,19 @@
 import { mensagemDoErro } from "../utils/mensagemDoErro";
 import { useCallback, useEffect, useState } from "react";
 import {
-  listarEspera235c11,
+  listarEsperasRegistradas,
   registrarEspera235c11,
   ROTULO_RESPOSTA,
   ROTULO_TIPO_ESPERA,
 } from "../api/espera235c11";
 import type {
-  ConfirmacaoEspera11,
+  EsperaRegistrada,
   RespostaRequisito,
   TipoEsperaConfirmada,
 } from "../api/espera235c11";
+import { baixarEvidenciaTratamento, obterUrlEvidenciaTratamento } from "../api/tratamentos";
+import { EvidenciasAnexo } from "./EvidenciasAnexo";
+import { DicaAoPassar } from "./DicaAoPassar";
 
 function fmt(iso: string): string {
   return new Date(iso).toLocaleString("pt-BR");
@@ -22,53 +25,68 @@ function duracao(min: number): string {
   return h > 0 ? `${h}h${String(m).padStart(2, "0")}m` : `${m}m`;
 }
 
+const origemTexto = (o: "REGISTRO" | "AJUSTE") => (o === "REGISTRO" ? "motorista (app)" : "ajuste do RH");
+const chave = (e: EsperaRegistrada) => `${e.inicio.id}|${e.fim.id}`;
+
 /**
  * Registro INFORMATIVO dos requisitos do art. 235-C §11 (espera acima de 2 h).
  * Não altera jornada, banco de horas, extras nem o que sai para a folha: toda espera continua
- * integrando a jornada. Serve só como evidência de que o gestor confirmou (ou não) os requisitos.
+ * integrando a jornada.
+ *
+ * Rodada 818: a aba lista as esperas que o motorista JÁ registrou no app (ou que o RH lançou como
+ * ajuste, com as evidências desse ajuste). O gestor só responde os dois requisitos sobre cada
+ * espera; início, fim, duração e tipo vêm do registro, nada é digitado como lançamento novo.
  */
 export function Espera235c11Card({ motoristaId }: { motoristaId: string }) {
-  const [itens, setItens] = useState<ConfirmacaoEspera11[] | null>(null);
+  const [esperas, setEsperas] = useState<EsperaRegistrada[] | null>(null);
   const [erro, setErro] = useState<string | null>(null);
-  const [aberto, setAberto] = useState(false);
+  const [editando, setEditando] = useState<string | null>(null);
   const [salvando, setSalvando] = useState(false);
 
-  const [inicio, setInicio] = useState("");
-  const [fim, setFim] = useState("");
   const [tipo, setTipo] = useState<TipoEsperaConfirmada>("CARGA");
   const [permanencia, setPermanencia] = useState<RespostaRequisito>("NAO_CONFIRMADO");
   const [condicoes, setCondicoes] = useState<RespostaRequisito>("NAO_CONFIRMADO");
-  const [evidencia, setEvidencia] = useState("");
-  const [corrige, setCorrige] = useState<string | undefined>(undefined);
+  const [observacao, setObservacao] = useState("");
+  // Rodada 819: espera por documentação — foi no embarcador ou no destinatário?
+  const [local, setLocal] = useState<RespostaRequisito>("NAO_CONFIRMADO");
 
   const carregar = useCallback(() => {
-    listarEspera235c11(motoristaId)
+    listarEsperasRegistradas(motoristaId)
       .then((l) => {
-        setItens(l);
+        setEsperas(l);
         setErro(null);
       })
-      .catch(() => setErro("Não foi possível carregar os registros."));
+      .catch(() => setErro("Não foi possível carregar as esperas."));
   }, [motoristaId]);
 
   useEffect(carregar, [carregar]);
 
-  async function salvar(e: React.FormEvent) {
-    e.preventDefault();
+  function abrir(e: EsperaRegistrada) {
+    const c = e.confirmacao;
+    setTipo(c?.tipoEspera ?? e.tipoSugerido);
+    setPermanencia(c?.permanenciaObrigatoria ?? "NAO_CONFIRMADO");
+    setCondicoes(c?.condicoesAdequadas ?? "NAO_CONFIRMADO");
+    setObservacao(c?.evidencia ?? "");
+    setLocal(c?.noEmbarcadorOuDestinatario ?? "NAO_CONFIRMADO");
+    setErro(null);
+    setEditando(chave(e));
+  }
+
+  async function salvar(e: EsperaRegistrada) {
     setSalvando(true);
     setErro(null);
     try {
       await registrarEspera235c11(motoristaId, {
-        inicioEspera: new Date(inicio).toISOString(),
-        fimEspera: new Date(fim).toISOString(),
+        inicio: { origem: e.inicio.origem, id: e.inicio.id },
+        fim: { origem: e.fim.origem, id: e.fim.id },
         tipoEspera: tipo,
         permanenciaObrigatoria: permanencia,
         condicoesAdequadas: condicoes,
-        evidencia: evidencia.trim() || undefined,
-        substituiId: corrige,
+        noEmbarcadorOuDestinatario: e.tipoSugerido === "DOCUMENTACAO" ? local : undefined,
+        evidencia: observacao.trim() || undefined,
+        substituiId: e.confirmacao?.id,
       });
-      setAberto(false);
-      setCorrige(undefined);
-      setEvidencia("");
+      setEditando(null);
       carregar();
     } catch (err) {
       setErro(mensagemDoErro(err, "Não foi possível registrar."));
@@ -77,143 +95,165 @@ export function Espera235c11Card({ motoristaId }: { motoristaId: string }) {
     }
   }
 
-  function iniciarCorrecao(i: ConfirmacaoEspera11) {
-    const p = (n: number) => String(n).padStart(2, "0");
-    const campo = (iso: string) => {
-      const d = new Date(iso);
-      return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
-    };
-    setInicio(campo(i.inicioEspera));
-    setFim(campo(i.fimEspera));
-    setTipo(i.tipoEspera);
-    setPermanencia(i.permanenciaObrigatoria);
-    setCondicoes(i.condicoesAdequadas);
-    setEvidencia(i.evidencia ?? "");
-    setCorrige(i.id);
-    setAberto(true);
-  }
-
   return (
     <div className="card">
-      <h3 style={{ marginTop: 0 }}>Requisitos do art. 235-C, §11 (registro informativo)</h3>
-      <p style={{ fontSize: 13 }}>
-        Para esperas acima de 2 horas, guarde aqui a confirmação dos requisitos do §11: permanência
-        obrigatória junto ao veículo e condições adequadas do local. Este registro é só informativo:
-        não desconta a espera da jornada, não vira descanso e não altera horas extras, banco de horas
-        nem o que é exportado para a folha. Se algo estiver errado, faça um novo registro corrigindo o
-        anterior; o original fica guardado.
-      </p>
+      <h3 style={{ marginTop: 0 }}>
+        Esperas acima de 2 horas (art. 235-C, §11)
+        <DicaAoPassar label="Sobre o registro do §11" largura={420}>
+          Aqui aparecem as esperas acima de 2 horas que o motorista registrou no app (ou que o RH
+          lançou como ajuste) nos últimos 90 dias, incluindo "Aguardando documentação" (que vai até o
+          próximo registro do motorista; só conta para o §11 se foi no embarcador ou no destinatário). Para cada uma, registre se a empresa exigia que ele
+          ficasse junto ao veículo e se o local tinha condições adequadas. É só informativo: não
+          desconta a espera da jornada, não vira descanso e não altera horas extras, banco de horas
+          nem a folha. Corrigir guarda um novo registro; o anterior fica no histórico.
+        </DicaAoPassar>
+      </h3>
 
       {erro && <p style={{ color: "#c4161c" }}>{erro}</p>}
-
-      {!aberto && (
-        <button type="button" onClick={() => setAberto(true)}>
-          Registrar confirmação
-        </button>
+      {esperas === null && !erro && <p>Carregando...</p>}
+      {esperas && esperas.length === 0 && (
+        <p style={{ fontSize: 13 }}>Nenhuma espera acima de 2 horas registrada nos últimos 90 dias.</p>
       )}
 
-      {aberto && (
-        <form onSubmit={salvar} style={{ marginTop: 8, maxWidth: 520 }}>
-          {corrige && <p style={{ fontSize: 13 }}>Este registro vai corrigir um anterior.</p>}
-          <label>Início da espera</label>
-          <input type="datetime-local" value={inicio} onChange={(e) => setInicio(e.target.value)} required />
-          <label style={{ display: "block", marginTop: 8 }}>Fim da espera</label>
-          <input type="datetime-local" value={fim} onChange={(e) => setFim(e.target.value)} required />
-          <label style={{ display: "block", marginTop: 8 }}>Tipo de espera</label>
-          <select value={tipo} onChange={(e) => setTipo(e.target.value as TipoEsperaConfirmada)}>
-            {(Object.keys(ROTULO_TIPO_ESPERA) as TipoEsperaConfirmada[]).map((k) => (
-              <option key={k} value={k}>
-                {ROTULO_TIPO_ESPERA[k]}
-              </option>
-            ))}
-          </select>
-          <label style={{ display: "block", marginTop: 8 }}>
-            A empresa exigia que o motorista ficasse junto ao veículo?
-          </label>
-          <select value={permanencia} onChange={(e) => setPermanencia(e.target.value as RespostaRequisito)}>
-            {(Object.keys(ROTULO_RESPOSTA) as RespostaRequisito[]).map((k) => (
-              <option key={k} value={k}>
-                {ROTULO_RESPOSTA[k]}
-              </option>
-            ))}
-          </select>
-          <label style={{ display: "block", marginTop: 8 }}>O local oferecia condições adequadas?</label>
-          <select value={condicoes} onChange={(e) => setCondicoes(e.target.value as RespostaRequisito)}>
-            {(Object.keys(ROTULO_RESPOSTA) as RespostaRequisito[]).map((k) => (
-              <option key={k} value={k}>
-                {ROTULO_RESPOSTA[k]}
-              </option>
-            ))}
-          </select>
-          <label style={{ display: "block", marginTop: 8 }}>
-            Evidência usada (documento, comprovante, foto), em poucas palavras
-          </label>
-          <textarea value={evidencia} onChange={(e) => setEvidencia(e.target.value)} maxLength={500} rows={3} />
-          <div style={{ marginTop: 8 }}>
-            <button type="submit" disabled={salvando}>
-              {salvando ? "Salvando..." : "Salvar registro"}
-            </button>{" "}
-            <button
-              type="button"
-              onClick={() => {
-                setAberto(false);
-                setCorrige(undefined);
-              }}
-            >
-              Cancelar
-            </button>
-          </div>
-        </form>
-      )}
-
-      <div style={{ marginTop: 12 }}>
-        {itens === null && !erro && <p>Carregando...</p>}
-        {itens && itens.length === 0 && <p style={{ fontSize: 13 }}>Nenhum registro ainda.</p>}
-        {itens && itens.length > 0 && (
-          <table style={{ width: "100%", fontSize: 13 }}>
-            <thead>
-              <tr>
-                <th>Espera</th>
-                <th>Duração</th>
-                <th>Tipo</th>
-                <th>Permanência</th>
-                <th>Condições</th>
-                <th>Registrado por</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {itens.map((i) => (
-                <tr key={i.id} style={i.corrigidoPorOutroRegistro ? { opacity: 0.55 } : undefined}>
+      {esperas && esperas.length > 0 && (
+        <table style={{ width: "100%", fontSize: 13 }}>
+          <thead>
+            <tr>
+              <th>Espera</th>
+              <th>Duração</th>
+              <th>Tipo</th>
+              <th>Origem e evidências</th>
+              <th>Permanência junto ao veículo</th>
+              <th>Condições adequadas</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {esperas.map((e) => {
+              const c = e.confirmacao;
+              const emEdicao = editando === chave(e);
+              const podeTrocarTipo = e.tipoSugerido === "CARGA" || e.tipoSugerido === "DESCARGA";
+              const ehDocumentacao = e.tipoSugerido === "DOCUMENTACAO";
+              return (
+                <tr key={chave(e)}>
                   <td>
-                    {fmt(i.inicioEspera)} a {fmt(i.fimEspera)}
+                    {fmt(e.inicio.timestampEvento)} a {fmt(e.fim.timestampEvento)}
+                  </td>
+                  <td>{duracao(e.duracaoMin)}</td>
+                  <td>
+                    {emEdicao && podeTrocarTipo ? (
+                      <select value={tipo} onChange={(ev) => setTipo(ev.target.value as TipoEsperaConfirmada)}>
+                        <option value="CARGA">{ROTULO_TIPO_ESPERA.CARGA}</option>
+                        <option value="DESCARGA">{ROTULO_TIPO_ESPERA.DESCARGA}</option>
+                      </select>
+                    ) : (
+                      ROTULO_TIPO_ESPERA[c?.tipoEspera ?? e.tipoSugerido]
+                    )}
+                    {ehDocumentacao && (
+                      <div style={{ marginTop: 4 }}>
+                        No embarcador ou no destinatário?{" "}
+                        {emEdicao ? (
+                          <select value={local} onChange={(ev) => setLocal(ev.target.value as RespostaRequisito)}>
+                            {(Object.keys(ROTULO_RESPOSTA) as RespostaRequisito[]).map((k) => (
+                              <option key={k} value={k}>
+                                {ROTULO_RESPOSTA[k]}
+                              </option>
+                            ))}
+                          </select>
+                        ) : c?.noEmbarcadorOuDestinatario ? (
+                          <strong>{ROTULO_RESPOSTA[c.noEmbarcadorOuDestinatario]}</strong>
+                        ) : (
+                          <span style={{ color: "#6b7280" }}>não registrado</span>
+                        )}
+                        {c?.noEmbarcadorOuDestinatario === "NAO" && (
+                          <div style={{ color: "#b45309" }}>Fora do §11 (não foi no embarcador nem no destinatário).</div>
+                        )}
+                      </div>
+                    )}
                   </td>
                   <td>
-                    {duracao(i.resumo.duracaoMin)}
-                    {!i.resumo.duracaoSuperiorADuasHoras && " (até 2 h)"}
+                    <div>Início: {origemTexto(e.inicio.origem)}</div>
+                    <div>Fim: {origemTexto(e.fim.origem)}</div>
+                    {e.ajustesDoRh.map((a) => (
+                      <div key={a.tratamentoId} style={{ marginTop: 4 }}>
+                        <div style={{ color: "#4b5563" }}>Ajuste: {a.motivo}</div>
+                        {a.evidencias.length > 0 && (
+                          <EvidenciasAnexo
+                            evidencias={a.evidencias}
+                            obterUrl={(id) => obterUrlEvidenciaTratamento(motoristaId, id)}
+                            baixar={(id, nome) => baixarEvidenciaTratamento(motoristaId, id, nome)}
+                          />
+                        )}
+                      </div>
+                    ))}
                   </td>
-                  <td>{ROTULO_TIPO_ESPERA[i.tipoEspera]}</td>
-                  <td>{ROTULO_RESPOSTA[i.permanenciaObrigatoria]}</td>
-                  <td>{ROTULO_RESPOSTA[i.condicoesAdequadas]}</td>
                   <td>
-                    {i.confirmadoPorNome ?? "-"}
-                    <br />
-                    {fmt(i.createdAt)}
-                    {i.corrigidoPorOutroRegistro && <div>Corrigido por registro posterior</div>}
+                    {emEdicao ? (
+                      <select value={permanencia} onChange={(ev) => setPermanencia(ev.target.value as RespostaRequisito)}>
+                        {(Object.keys(ROTULO_RESPOSTA) as RespostaRequisito[]).map((k) => (
+                          <option key={k} value={k}>
+                            {ROTULO_RESPOSTA[k]}
+                          </option>
+                        ))}
+                      </select>
+                    ) : c ? (
+                      ROTULO_RESPOSTA[c.permanenciaObrigatoria]
+                    ) : (
+                      <span style={{ color: "#6b7280" }}>Não registrado</span>
+                    )}
                   </td>
                   <td>
-                    {!i.corrigidoPorOutroRegistro && (
-                      <button type="button" onClick={() => iniciarCorrecao(i)}>
-                        Corrigir
-                      </button>
+                    {emEdicao ? (
+                      <select value={condicoes} onChange={(ev) => setCondicoes(ev.target.value as RespostaRequisito)}>
+                        {(Object.keys(ROTULO_RESPOSTA) as RespostaRequisito[]).map((k) => (
+                          <option key={k} value={k}>
+                            {ROTULO_RESPOSTA[k]}
+                          </option>
+                        ))}
+                      </select>
+                    ) : c ? (
+                      ROTULO_RESPOSTA[c.condicoesAdequadas]
+                    ) : (
+                      <span style={{ color: "#6b7280" }}>Não registrado</span>
+                    )}
+                  </td>
+                  <td style={{ minWidth: 180 }}>
+                    {emEdicao ? (
+                      <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                        <textarea
+                          rows={2}
+                          maxLength={500}
+                          placeholder="Observação (opcional)"
+                          value={observacao}
+                          onChange={(ev) => setObservacao(ev.target.value)}
+                        />
+                        <button type="button" disabled={salvando} onClick={() => salvar(e)}>
+                          {salvando ? "Salvando..." : "Salvar"}
+                        </button>
+                        <button type="button" className="secondary" onClick={() => setEditando(null)}>
+                          Cancelar
+                        </button>
+                      </div>
+                    ) : (
+                      <>
+                        {c && (
+                          <div style={{ fontSize: 12, color: "#4b5563", marginBottom: 4 }}>
+                            por {c.confirmadoPorNome ?? "-"} em {fmt(c.createdAt)}
+                            {c.evidencia && <div>Obs.: {c.evidencia}</div>}
+                          </div>
+                        )}
+                        <button type="button" className={c ? "secondary" : undefined} onClick={() => abrir(e)}>
+                          {c ? "Corrigir" : "Registrar requisitos"}
+                        </button>
+                      </>
                     )}
                   </td>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </div>
+              );
+            })}
+          </tbody>
+        </table>
+      )}
     </div>
   );
 }

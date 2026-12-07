@@ -30,19 +30,22 @@ import { useAuth } from "../context/AuthContext";
  * não misturado com "acompanhar indicador".
  */
 
+// Rodada 817: "Relatório de horas apuradas" e o "Fechamento (PDF)" viraram uma aba só, "Folha de
+// ponto (PDF)"; nomes que se confundiam foram trocados (o id das abas antigas continua valendo nos
+// links, ver `abaPedida`).
 const ABAS_FECHAMENTO: AbaDef[] = [
-  { id: "fechamento", rotulo: "Banco de horas: Fechamento, indicadores para decisão" },
+  { id: "fechamento", rotulo: "Resumo da empresa (banco de horas e indicadores)" },
+  { id: "folha", rotulo: "Folha de ponto (PDF)" },
   { id: "solicitacoes", rotulo: "Solicitações de ajuste de ponto" },
   { id: "historico", rotulo: "Histórico de solicitações decididas" },
   { id: "fiscalizacao", rotulo: "Documentos para fiscalização" },
   // Vieram da ficha do motorista; cada aba tem o seletor de motorista.
   { id: "tratamento", rotulo: "Tratamento de ponto" },
-  { id: "banco", rotulo: "Banco de horas" },
-  { id: "relatorio", rotulo: "Relatório de horas apuradas" },
-  { id: "periodos", rotulo: "Fechamentos de período" },
+  { id: "banco", rotulo: "Banco de horas do colaborador" },
+  { id: "periodos", rotulo: "Travar período (fechamento oficial)" },
 ];
 
-const ABAS_POR_MOTORISTA = new Set(["tratamento", "banco", "relatorio", "periodos"]);
+const ABAS_POR_MOTORISTA = new Set(["tratamento", "banco", "periodos"]);
 
 /**
  * Seletor de motorista das abas que tratam um motorista por vez. A escolha fica
@@ -98,10 +101,14 @@ export function IndicadoresPage() {
     novo.delete("data");
     setParams(novo);
   };
-  const aba = useAbaAtiva(
-    ABAS_FECHAMENTO,
-    params.get("secao") === "solicitacoes-pendentes" ? "solicitacoes" : undefined,
-  );
+  // Links antigos para a aba "relatorio" abrem a "Folha de ponto (PDF)".
+  const abaPedida =
+    params.get("secao") === "solicitacoes-pendentes"
+      ? "solicitacoes"
+      : params.get("aba") === "relatorio"
+        ? "folha"
+        : undefined;
+  const aba = useAbaAtiva(ABAS_FECHAMENTO, abaPedida);
   const motoristas = useColaboradores();
   const [inicio, setInicio] = useState(inicioDoMes());
   const [fim, setFim] = useState(hoje());
@@ -110,29 +117,27 @@ export function IndicadoresPage() {
 
   return (
     <div>
-      <AbasTopo
-        abas={ABAS_FECHAMENTO}
-        padrao={params.get("secao") === "solicitacoes-pendentes" ? "solicitacoes" : undefined}
-      />
+      <AbasTopo abas={ABAS_FECHAMENTO} padrao={abaPedida} />
 
       {aba === "fechamento" && (
         <>
-          {/* Indicadores do banco de horas no topo do Fechamento. */}
+          {/* Indicadores do banco de horas da empresa. */}
           <BancoHorasResumoFechamento />
+        </>
+      )}
 
-          <div
-            style={{
-              borderTop: "1px solid #e5e7eb",
-              marginTop: 32,
-              paddingTop: 24,
-            }}
-          >
+      {/* Rodada 817: folha de ponto em PDF (um, vários ou todos os colaboradores) e, logo abaixo,
+          a prévia na tela de um colaborador (antes era a aba "Relatório de horas apuradas"). */}
+      {aba === "folha" && (
+        <>
+          <div>
             <h2>
-              Fechamento
-              <DicaAoPassar label="Sobre o fechamento">
-                Fechamento de ponto (PDF pronto pra pagar) e
-                fiscalização/relatório de espera. Métricas e indicadores (horas,
-                extras, noturno, banco de horas, alertas) ficam no Painel.
+              Folha de ponto
+              <DicaAoPassar label="Sobre a folha de ponto">
+                Folha de ponto do período em PDF, pronta para pagar: de um, de
+                vários ou de todos os colaboradores. Abaixo, a prévia na tela de um
+                colaborador. Para travar o período, use a aba "Travar período".
+                Métricas e indicadores ficam no Painel.
               </DicaAoPassar>
             </h2>
         <div
@@ -168,18 +173,18 @@ export function IndicadoresPage() {
           </label>
 
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <BotaoAjuda titulo="Fechamento" label="Ajuda sobre o fechamento">
+            <BotaoAjuda titulo="Folha de ponto" label="Ajuda sobre a folha de ponto">
               <p style={{ margin: 0 }}>
-                O <strong>Fechamento</strong> gera um PDF pronto pra fechar a
+                A <strong>Folha de ponto</strong> gera um PDF pronto pra fechar a
                 folha de ponto: escolha o período, marque um motorista pra
                 baixar o holerite individual, ou não marque nenhum pra fechar
                 a <strong>frota inteira de uma vez</strong> (um PDF com o
                 resumo de todos + o detalhe diário de cada um). Clique em
-                "Fechamento (PDF)" pra abrir a janela.
+                "Gerar folha de ponto (PDF)" pra abrir a janela.
               </p>
             </BotaoAjuda>
             <button onClick={() => setModalFechamentoAberto(true)}>
-              Fechamento (PDF)
+              Gerar folha de ponto (PDF)
             </button>
           </div>
         </div>
@@ -193,6 +198,23 @@ export function IndicadoresPage() {
           />
         )}
       </div>
+          <div style={{ borderTop: "1px solid #e5e7eb", marginTop: 24, paddingTop: 16 }}>
+            <h3 style={{ marginTop: 0 }}>
+              Prévia de um colaborador
+              <DicaAoPassar label="Sobre a prévia">
+                Escolha um colaborador para ver na tela as horas apuradas do período (direção,
+                espera, normais, extras, noturno) antes de baixar o PDF. É o mesmo cálculo do PDF.
+              </DicaAoPassar>
+            </h3>
+            <SeletorMotorista
+              motoristas={motoristas}
+              valor={motoristaEscolhido}
+              onEscolher={escolherMotorista}
+            />
+            {motoristaEscolhido && (
+              <MotoristaDetailPage key={motoristaEscolhido} motoristaId={motoristaEscolhido} somente="relatorio" />
+            )}
+          </div>
         </>
       )}
 
@@ -213,9 +235,6 @@ export function IndicadoresPage() {
             <>
               {aba === "tratamento" && (
                 <MotoristaDetailPage key={motoristaEscolhido} motoristaId={motoristaEscolhido} somente="tratamento" />
-              )}
-              {aba === "relatorio" && (
-                <MotoristaDetailPage key={motoristaEscolhido} motoristaId={motoristaEscolhido} somente="relatorio" />
               )}
               {aba === "banco" && (
                 <>

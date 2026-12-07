@@ -352,14 +352,15 @@ export const PASSOS_DO_TOUR: PassoDoTour[] = [
     alvo: "css:.abas-topo",
     titulo: "Abas do Fechamento",
     texto:
-      "Esta página tem quatro abas, Banco de horas e Fechamento, Solicitações de ajuste de ponto, Histórico de solicitações decididas e Documentos para fiscalização. Clique no nome da aba para trocar o conteúdo logo abaixo. Os textos explicativos de cada título ficam no ícone de interrogação ao lado dele, é só passar o mouse ou clicar.",
+      "Esta página tem as abas Resumo da empresa, Folha de ponto (PDF), Solicitações de ajuste de ponto, Histórico de solicitações decididas, Documentos para fiscalização e, por colaborador, Tratamento de ponto, Banco de horas do colaborador e Travar período. Clique no nome da aba para trocar o conteúdo logo abaixo. Os textos explicativos de cada título ficam no ícone de interrogação ao lado dele, é só passar o mouse ou clicar.",
   },
   {
     modulo: "fechamento",
-    alvo: "titulo:Fechamento",
-    titulo: "Fechamento de ponto",
+    rota: "/indicadores?aba=folha",
+    alvo: "titulo:Folha de ponto",
+    titulo: "Folha de ponto",
     texto:
-      "Na primeira aba ficam os indicadores do banco de horas para decisão e o fechamento da folha de ponto do período.",
+      "Aqui você gera a folha de ponto do período em PDF, de um colaborador, de vários ou da frota inteira, e vê a prévia de um colaborador na tela.",
   },
   {
     modulo: "fechamento",
@@ -376,8 +377,8 @@ export const PASSOS_DO_TOUR: PassoDoTour[] = [
   },
   {
     modulo: "fechamento",
-    alvo: "botao:Fechamento (PDF)",
-    titulo: "Gerar o fechamento em PDF",
+    alvo: "botao:Gerar folha de ponto (PDF)",
+    titulo: "Gerar a folha de ponto em PDF",
     texto:
       "Abre a janela para gerar o PDF. Você pode baixar o holerite de um motorista ou fechar a frota inteira de uma vez, com o resumo de todos e o detalhe de cada dia.",
   },
@@ -387,7 +388,7 @@ export const PASSOS_DO_TOUR: PassoDoTour[] = [
     alvo: "titulo:Solicitações de ajuste de ponto",
     titulo: "Solicitações de ajuste de ponto",
     texto:
-      "Quando um motorista esquece de registrar ou registra errado, ele pede o ajuste pelo aplicativo e o pedido aparece aqui. Leia o motivo e as provas anexadas, depois aprove ou recuse. Quando o motorista pede vários ajustes de uma mesma jornada, eles se completam, então decida o conjunto todo de uma vez. Se rejeitar algum depois de aprovar os outros, a jornada fica com um furo, que você fecha lançando o ajuste direto na ficha do motorista ou esperando um novo pedido dele. A lista já vem na ordem dos horários, de cima para baixo. Tudo fica guardado na auditoria.",
+      "Quando um motorista esquece de registrar ou registra errado, ele pede o ajuste pelo aplicativo e o pedido aparece aqui. Leia o motivo, depois aprove ou recuse. Quando o motorista pede vários ajustes de uma mesma jornada, eles se completam, então decida o conjunto todo de uma vez. Se rejeitar algum depois de aprovar os outros, a jornada fica com um furo, que você fecha lançando o ajuste direto na ficha do motorista ou esperando um novo pedido dele. A lista já vem na ordem dos horários, de cima para baixo. Tudo fica guardado na auditoria.",
   },
   {
     modulo: "fechamento",

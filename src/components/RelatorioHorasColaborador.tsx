@@ -93,7 +93,7 @@ export function RelatorioHorasColaborador({
 
   return (
       <div className="card">
-        <h3 style={{ marginTop: 0 }}>Relatório de horas apuradas (folha de ponto)</h3>
+        <h3 style={{ marginTop: 0 }}>Horas apuradas do colaborador</h3>
         <p style={{ fontSize: 13, color: "#000000" }}>
           Junta o ledger real de pontos do motorista com os tratamentos
           (fechamentos) lançados pelo gestor no período, pra empresa conseguir

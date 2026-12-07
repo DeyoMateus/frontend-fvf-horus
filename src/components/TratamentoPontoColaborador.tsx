@@ -30,12 +30,16 @@ import { useListaPaginada } from "../hooks/useListaPaginada";
 import type { Motorista, RegistroJornada, TipoEvento, TratamentoPonto } from "../api/types";
 import { tiposEventoDaFuncao } from "../api/types";
 import { TextoLongo } from "../components/TextoLongo";
+import { DicaAoPassar } from "./DicaAoPassar";
 
 /**
  * "Tratamento de ponto" do colaborador, tirado de MotoristaDetailPage (era a seção
  * `somente="tratamento"`, usada só no Fechamento). Mesmo comportamento; o formulário, as evidências
  * e a lista de tratamentos vivem aqui. `onAtualizar` relê os dados da ficha depois de lançar.
  */
+/** Rodada 816: mesmo prazo do servidor (PRAZO_DESCONSIDERAR_AJUSTE_HORAS). */
+const PRAZO_DESCONSIDERAR_HORAS = 12;
+
 export function TratamentoPontoColaborador({
   motoristaId,
   motorista,
@@ -123,6 +127,11 @@ export function TratamentoPontoColaborador({
     } finally {
       setSalvandoDesconsiderar(false);
     }
+  }
+
+  /** Rodada 816: desconsiderar só até 12 h depois do lançamento (o servidor confere de novo). */
+  function dentroDoPrazoDeDesconsiderar(t: TratamentoPonto): boolean {
+    return Date.now() - new Date(t.createdAt).getTime() <= PRAZO_DESCONSIDERAR_HORAS * 60 * 60_000;
   }
 
   /** "Desconsiderado" / "Desconsidera ..." / "Vale". */
@@ -420,6 +429,13 @@ export function TratamentoPontoColaborador({
               tabela abaixo, sem opção de anexar nem remover). */}
           <label>
             Evidências (opcional, até {MAXIMO_EVIDENCIAS_POR_TRATAMENTO})
+            <DicaAoPassar label="Quais arquivos de evidência são aceitos">
+              Evidências: somente <strong>imagens</strong> (JPG, PNG, WEBP ou
+              HEIC/HEIF, o formato das fotos do iPhone), até 25MB cada. PDF e
+              outros arquivos não são aceitos, tire um print ou uma foto e anexe a
+              imagem. HEIC não aparece na miniatura em alguns navegadores, mas é
+              salvo normalmente e pode ser baixado.
+            </DicaAoPassar>
           </label>
           {evidenciasParaAnexar.length > 0 && (
             <ul style={{ margin: "4px 0", paddingLeft: 18, fontSize: 13 }}>
@@ -453,13 +469,6 @@ export function TratamentoPontoColaborador({
             />
           )}
 
-          <p style={{ fontSize: 12, color: "#000000", margin: "4px 0" }}>
-            Evidências: somente <strong>imagens</strong> (JPG, PNG, WEBP ou
-            HEIC/HEIF, o formato das fotos do iPhone), até 25MB cada. PDF e
-            outros arquivos não são aceitos, tire um print ou uma foto e anexe a
-            imagem. HEIC não aparece na miniatura em alguns navegadores, mas é
-            salvo normalmente e pode ser baixado.
-          </p>
           {erroTratamento && <p className="error-text">{erroTratamento}</p>}
           <button type="submit" disabled={lancandoTratamento}>
             {lancandoTratamento ? "Lançando..." : "Lançar tratamento"}
@@ -498,6 +507,7 @@ export function TratamentoPontoColaborador({
               {formatarRegistro(desconsiderando.timestampEvento, desconsiderando.fusoOffsetMin)}
             </strong>
             <p style={{ fontSize: 12 }}>
+              Só é possível desconsiderar até {PRAZO_DESCONSIDERAR_HORAS} horas depois do lançamento.
               O ajuste original continua guardado (não é apagado); ele só deixa de contar no
               cálculo, no espelho e no AEJ. Se o que aconteceu de fato foi diferente (ex.: o
               colaborador dirigiu depois do descanso), informe abaixo, em ordem, os eventos certos:
@@ -612,7 +622,12 @@ export function TratamentoPontoColaborador({
                   </td>
                   <td style={{ maxWidth: 220, textDecoration: "none" }}>
                     <div style={{ fontSize: 12 }}>{situacaoDoAjuste(t)}</div>
-                    {!t.anuladoPor && !t.anulaTratamentoId && (
+                    {!t.anuladoPor && !t.anulaTratamentoId && !dentroDoPrazoDeDesconsiderar(t) && (
+                      <div style={{ fontSize: 11, color: "#6b7280" }}>
+                        Prazo para desconsiderar encerrado ({PRAZO_DESCONSIDERAR_HORAS} h após o lançamento)
+                      </div>
+                    )}
+                    {!t.anuladoPor && !t.anulaTratamentoId && dentroDoPrazoDeDesconsiderar(t) && (
                       <button
                         type="button"
                         className="secondary"

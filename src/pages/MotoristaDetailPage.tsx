@@ -1,4 +1,5 @@
 import { abrirNoMapa } from "../utils/mapa";
+import { DicaAoPassar } from "../components/DicaAoPassar";
 import { mensagemDoErro } from "../utils/mensagemDoErro";
 import { useFilaDePendencias } from "../components/penMenu";
 import { Esqueleto } from "../components/Esqueleto";
@@ -1956,7 +1957,36 @@ export function MotoristaDetailPage({
             gap: 8,
           }}
         >
-          <h3 style={{ marginTop: 0 }}>Jornadas por dia</h3>
+          <h3 style={{ marginTop: 0 }}>
+            Jornadas por dia
+            <DicaAoPassar label="Como ler as jornadas por dia" largura={420}>
+                <div style={{ margin: "0 0 6px" }}>
+                  Cada linha é uma <strong>jornada</strong> (do início ao fim de uma
+                  jornada), e não um dia do calendário. Se o motorista encerrar e
+                  abrir uma nova jornada no mesmo dia, as duas aparecem com o selo
+                  &quot;1ª jornada do dia&quot; e &quot;2ª jornada do dia&quot;.
+                </div>
+                <div style={{ margin: "0 0 6px" }}>
+                  <strong>Viagem:</strong> jornadas com o mesmo CT-e fazem parte da
+                  mesma viagem. Ela começa quando o primeiro CT-e é vinculado ao
+                  motorista e termina quando todos os CT-e do grupo são entregues. A
+                  coluna mostra a posição da jornada na viagem (ex.: 2/3 = segunda
+                  jornada de uma viagem com três).
+                </div>
+                <div style={{ margin: "0 0 6px" }}>
+                  <strong>Direção do ciclo:</strong> soma da direção das jornadas
+                  encadeadas, ou seja, aquelas com menos de 11h de descanso entre uma
+                  e outra. É essa soma que dispara os alertas de 8h (atenção) e 10h
+                  (crítico). Fica em laranja a partir de 8h e em vermelho a partir de
+                  10h.
+                </div>
+                <div style={{ margin: 0 }}>
+                  <strong>CT-e:</strong> mostra quais CT-e formam a viagem. Se a
+                  jornada não tem CT-e vinculado, ela é avulsa e a coluna Viagem fica
+                  com &quot;-&quot;.
+                </div>
+            </DicaAoPassar>
+          </h3>
           <label
             style={{
               fontSize: 13,
@@ -1980,33 +2010,6 @@ export function MotoristaDetailPage({
               <option value={60}>últimos 60 dias</option>
             </select>
           </label>
-        </div>
-        <div style={{ fontSize: 13, color: "#000000", marginBottom: 12 }}>
-          <p style={{ margin: "0 0 6px" }}>
-            Cada linha é uma <strong>jornada</strong> (do início ao fim de uma
-            jornada), e não um dia do calendário. Se o motorista encerrar e
-            abrir uma nova jornada no mesmo dia, as duas aparecem com o selo
-            &quot;1ª jornada do dia&quot; e &quot;2ª jornada do dia&quot;.
-          </p>
-          <p style={{ margin: "0 0 6px" }}>
-            <strong>Viagem:</strong> jornadas com o mesmo CT-e fazem parte da
-            mesma viagem. Ela começa quando o primeiro CT-e é vinculado ao
-            motorista e termina quando todos os CT-e do grupo são entregues. A
-            coluna mostra a posição da jornada na viagem (ex.: 2/3 = segunda
-            jornada de uma viagem com três).
-          </p>
-          <p style={{ margin: "0 0 6px" }}>
-            <strong>Direção do ciclo:</strong> soma da direção das jornadas
-            encadeadas, ou seja, aquelas com menos de 11h de descanso entre uma
-            e outra. É essa soma que dispara os alertas de 8h (atenção) e 10h
-            (crítico). Fica em laranja a partir de 8h e em vermelho a partir de
-            10h.
-          </p>
-          <p style={{ margin: 0 }}>
-            <strong>CT-e:</strong> mostra quais CT-e formam a viagem. Se a
-            jornada não tem CT-e vinculado, ela é avulsa e a coluna Viagem fica
-            com &quot;-&quot;.
-          </p>
         </div>
         <table>
           <thead>

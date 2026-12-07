@@ -86,7 +86,7 @@ export function FechamentosPeriodoPainel({ motoristaId }: { motoristaId: string 
 
   return (
     <div className="card" style={{ marginTop: 16 }}>
-      <h3>Fechamentos de período</h3>
+      <h3>Travar período (fechamento oficial)</h3>
       {erro && <p className="error-text">{erro}</p>}
       {aviso && <p style={{ color: "#166534", fontSize: 13 }}>{aviso}</p>}
 

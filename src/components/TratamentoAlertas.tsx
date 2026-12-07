@@ -144,6 +144,12 @@ export function FormularioTratamentoAlerta({
   const ehRelogio = alerta.tipo === "RELOGIO_PONTO_RECUSADO";
   const ehPontoComFlag = alerta.tipo === "PONTO_ACEITO_COM_FLAG";
   const obs = observacao.trim();
+  // Rodada 812: mesmo mínimo que o servidor exige (antes o botão liberava com 3 caracteres e o
+  // servidor recusava com 400 um alerta crítico ou de integridade, sem nada aparecer perto do botão).
+  // Enquanto a anotação não atinge o mínimo, os botões ficam cinza; atingiu, ficam na cor dos
+  // demais botões do painel.
+  const minimoObs = minimoDaObservacao(alerta);
+  const [erroLocal, setErroLocal] = useState<string | null>(null);
   // Hora provável estimada pelo servidor (GPS ou contador do aparelho): só uma
   // sugestão. O gestor escolhe usá-la ou digita outra; o ponto original não muda.
   const horaProvavelIso =
@@ -160,18 +166,19 @@ export function FormularioTratamentoAlerta({
       : null;
 
   async function salvar() {
-    if (obs.length < 3) return;
+    if (obs.length < minimoObs || salvando) return;
     setSalvando(true);
+    setErroLocal(null);
     try {
       await tratarAlerta(alerta.id, obs);
       await onConcluido();
     } catch (e) {
-      onErro(
-        mensagemDoErro(
-          e,
-          "Não foi possível registrar o tratamento deste alerta.",
-        ),
+      const msg = mensagemDoErro(
+        e,
+        "Não foi possível registrar o tratamento deste alerta.",
       );
+      setErroLocal(msg);
+      onErro(msg);
     } finally {
       setSalvando(false);
     }
@@ -238,11 +245,27 @@ export function FormularioTratamentoAlerta({
         rows={2}
         style={{ width: "100%", maxWidth: 640 }}
       />
+      {!ehRelogio && minimoObs > 3 && (
+        <div style={{ fontSize: 12, color: obs.length < minimoObs ? "#b45309" : "#15803d" }}>
+          {obs.length < minimoObs
+            ? `Alerta ${alerta.tipo === "INTEGRIDADE_CADEIA_VIOLADA" ? "de integridade" : "crítico"}: descreva o que foi apurado com pelo menos ${minimoObs} caracteres (faltam ${minimoObs - obs.length}).`
+            : "Anotação suficiente."}
+        </div>
+      )}
       <div style={{ marginTop: 6 }}>
         {!ehRelogio && (
-          <button disabled={salvando || obs.length < 3} onClick={salvar}>
+          <button
+            className={obs.length < minimoObs ? "secondary" : undefined}
+            disabled={salvando || obs.length < minimoObs}
+            onClick={salvar}
+          >
             {salvando ? "Salvando…" : "Salvar tratamento"}
           </button>
+        )}
+        {erroLocal && (
+          <div role="alert" style={{ color: "#b91c1c", fontSize: 13, marginTop: 6 }}>
+            {erroLocal}
+          </div>
         )}
         {ehPontoComFlag && (
           <div
@@ -302,6 +325,7 @@ export function FormularioTratamentoAlerta({
               />
             </label>{" "}
             <button
+              className={!horario || obs.length < 10 ? "secondary" : undefined}
               disabled={salvando || !horario || obs.length < 10}
               onClick={corrigirHora}
             >
@@ -337,6 +361,7 @@ export function FormularioTratamentoAlerta({
               />
             </label>{" "}
             <button
+              className={!horario || obs.length < 10 ? "secondary" : undefined}
               disabled={salvando || !horario || obs.length < 10}
               onClick={liberarRelogio}
             >
@@ -439,7 +464,11 @@ export function BarraTratamentoEmLote({
         style={{ width: "100%", maxWidth: 640 }}
       />
       <div style={{ marginTop: 6, display: "flex", gap: 8 }}>
-        <button disabled={salvando || obs.length < 3} onClick={confirmar}>
+        <button
+          className={obs.length < 3 ? "secondary" : undefined}
+          disabled={salvando || obs.length < 3}
+          onClick={confirmar}
+        >
           {salvando
             ? "Salvando…"
             : `Tratar ${idsSelecionados.length} selecionado(s)`}
@@ -450,4 +479,17 @@ export function BarraTratamentoEmLote({
       </div>
     </div>
   );
+}
+
+/**
+ * Rodada 812: mínimo de caracteres da anotação, igual ao servidor (alertas-jornada.service):
+ * crítico ou integridade 20; integridade sem eventos identificados 30; demais 3.
+ */
+function minimoDaObservacao(alerta: { tipo: string; severidade: string; detalhes?: Record<string, unknown> | null }): number {
+  if (alerta.tipo === "INTEGRIDADE_CADEIA_VIOLADA") {
+    const seq = alerta.detalhes?.sequenciais;
+    const temEventos = Array.isArray(seq) && seq.some((n) => typeof n === "number");
+    return temEventos ? 20 : 30;
+  }
+  return alerta.severidade === "CRITICO" ? 20 : 3;
 }

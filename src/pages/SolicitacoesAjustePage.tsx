@@ -7,15 +7,12 @@ import {
   aprovarSolicitacao,
   conferirEncaixePendentes,
   type EncaixePedido,
-  baixarEvidenciaSolicitacao,
   listarHistoricoSolicitacoes,
   listSolicitacoesPendentes,
-  obterUrlEvidenciaSolicitacao,
   rejeitarSolicitacao,
 } from "../api/solicitacoesAjuste";
 import type { SolicitacaoAjustePonto, TipoEvento } from "../api/types";
 import { ROTULOS } from "../components/LancarJornadaInteira";
-import { EvidenciasAnexo } from "../components/EvidenciasAnexo";
 import { useConfirm } from "../components/ConfirmProvider";
 import { useToast } from "../components/ToastProvider";
 import { useListaPaginada } from "../hooks/useListaPaginada";
@@ -404,7 +401,6 @@ export function SolicitacoesAjustePage({
                   <th>Evento</th>
                   <th>Horário pedido</th>
                   <th>Justificativa</th>
-                  <th>Evidências</th>
                   <th>Pedido em</th>
                   <th>Decisão</th>
                 </tr>
@@ -423,17 +419,6 @@ export function SolicitacoesAjustePage({
                     </td>
                     <td style={{ maxWidth: 240 }}>
                       <TextoLongo texto={s.justificativa} titulo="Justificativa do motorista" />
-                    </td>
-                    <td>
-                      <EvidenciasAnexo
-                        evidencias={s.evidencias ?? []}
-                        obterUrl={(evidenciaId) =>
-                          obterUrlEvidenciaSolicitacao(evidenciaId)
-                        }
-                        baixar={(evidenciaId, nomeArquivo) =>
-                          baixarEvidenciaSolicitacao(evidenciaId, nomeArquivo)
-                        }
-                      />
                     </td>
                     <td>{new Date(s.createdAt).toLocaleString("pt-BR")}</td>
                     <td>
@@ -534,7 +519,7 @@ export function SolicitacoesAjustePage({
                 ))}
                 {paginacao.itensExibidos.length === 0 && (
                   <tr>
-                    <td colSpan={7} style={{ color: "#000000" }}>
+                    <td colSpan={6} style={{ color: "#000000" }}>
                       {solicitacoes.length === 0 ? (
                         "Nenhuma solicitação pendente."
                       ) : (
@@ -640,7 +625,6 @@ export function SolicitacoesAjustePage({
                   <th>Evento</th>
                   <th>Horário pedido</th>
                   <th>Justificativa</th>
-                  <th>Evidências</th>
                   <th>Pedido em</th>
                   <th>Decidido em</th>
                   <th>Decisão</th>
@@ -660,17 +644,6 @@ export function SolicitacoesAjustePage({
                     </td>
                     <td style={{ maxWidth: 240 }}>
                       <TextoLongo texto={s.justificativa} titulo="Justificativa do motorista" />
-                    </td>
-                    <td>
-                      <EvidenciasAnexo
-                        evidencias={s.evidencias ?? []}
-                        obterUrl={(evidenciaId) =>
-                          obterUrlEvidenciaSolicitacao(evidenciaId)
-                        }
-                        baixar={(evidenciaId, nomeArquivo) =>
-                          baixarEvidenciaSolicitacao(evidenciaId, nomeArquivo)
-                        }
-                      />
                     </td>
                     <td>{new Date(s.createdAt).toLocaleString("pt-BR")}</td>
                     <td>
@@ -708,7 +681,7 @@ export function SolicitacoesAjustePage({
                 ))}
                 {historico.length === 0 && (
                   <tr>
-                    <td colSpan={8} style={{ color: "#000000" }}>
+                    <td colSpan={7} style={{ color: "#000000" }}>
                       Nenhuma solicitação decidida ainda.
                     </td>
                   </tr>
