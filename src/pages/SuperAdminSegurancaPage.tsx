@@ -28,7 +28,7 @@ export function SuperAdminSegurancaPage() {
   useEffect(carregar, []);
 
   return (
-    <div>
+    <div className="pagina-larga">
       <h2>Segurança</h2>
       <p style={{ fontSize: 13, marginTop: -8 }}>
         Proteção da conta do super admin. Com a verificação em duas etapas ativa,

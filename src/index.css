@@ -1512,9 +1512,20 @@ button.menu-download-item:hover:not(:disabled) {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr));
   gap: 20px;
-  max-width: 1200px;
   margin: 16px auto 0;
   align-items: start;
+}
+
+/* Rodada 823: em tela grande a coluna do conteúdo (1000px) deixava a Configuração estreita e com
+   sobra dos lados. Páginas marcadas com .pagina-larga usam mais da tela, crescendo com ela. */
+@media (min-width: 1400px) {
+  .content-inner:has(.pagina-larga) {
+    max-width: min(1500px, 88vw);
+  }
+  .config-grade {
+    grid-template-columns: repeat(auto-fit, minmax(520px, 1fr));
+    gap: 24px;
+  }
 }
 .config-grade > .card {
   margin: 0;

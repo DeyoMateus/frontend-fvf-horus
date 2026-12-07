@@ -229,7 +229,7 @@ export function PerfilPage() {
   if (carregando) return <p>Carregando…</p>;
 
   return (
-    <div>
+    <div className="pagina-larga">
       <h2>Configuração</h2>
       {aba === "usuario" && (
         <p style={{ fontSize: 13, color: "#000000", marginTop: -8 }}>
