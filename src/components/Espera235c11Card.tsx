@@ -25,6 +25,11 @@ function duracao(min: number): string {
   return h > 0 ? `${h}h${String(m).padStart(2, "0")}m` : `${m}m`;
 }
 
+/** Rodada 820: corrigir só até 12 h depois do registro (o servidor confere de novo). */
+const PRAZO_CORRIGIR_HORAS = 12;
+const dentroDoPrazo = (criadoEm: string) =>
+  Date.now() - new Date(criadoEm).getTime() <= PRAZO_CORRIGIR_HORAS * 60 * 60_000;
+
 const origemTexto = (o: "REGISTRO" | "AJUSTE") => (o === "REGISTRO" ? "motorista (app)" : "ajuste do RH");
 const chave = (e: EsperaRegistrada) => `${e.inicio.id}|${e.fim.id}`;
 
@@ -105,7 +110,8 @@ export function Espera235c11Card({ motoristaId }: { motoristaId: string }) {
           próximo registro do motorista; só conta para o §11 se foi no embarcador ou no destinatário). Para cada uma, registre se a empresa exigia que ele
           ficasse junto ao veículo e se o local tinha condições adequadas. É só informativo: não
           desconta a espera da jornada, não vira descanso e não altera horas extras, banco de horas
-          nem a folha. Corrigir guarda um novo registro; o anterior fica no histórico.
+          nem a folha. Corrigir guarda um novo registro (o anterior fica no histórico) e só é possível
+          até 12 horas depois do registro.
         </DicaAoPassar>
       </h3>
 
@@ -242,9 +248,15 @@ export function Espera235c11Card({ motoristaId }: { motoristaId: string }) {
                             {c.evidencia && <div>Obs.: {c.evidencia}</div>}
                           </div>
                         )}
-                        <button type="button" className={c ? "secondary" : undefined} onClick={() => abrir(e)}>
-                          {c ? "Corrigir" : "Registrar requisitos"}
-                        </button>
+                        {c && !dentroDoPrazo(c.createdAt) ? (
+                          <div style={{ fontSize: 11, color: "#6b7280" }}>
+                            Prazo para corrigir encerrado ({PRAZO_CORRIGIR_HORAS} h após o registro)
+                          </div>
+                        ) : (
+                          <button type="button" className={c ? "secondary" : undefined} onClick={() => abrir(e)}>
+                            {c ? "Corrigir" : "Registrar requisitos"}
+                          </button>
+                        )}
                       </>
                     )}
                   </td>

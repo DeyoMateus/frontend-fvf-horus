@@ -1,5 +1,6 @@
 import { inicioDoDiaLocalIso, fimDoDiaLocalIso } from "../utils/fusoHorario";
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { SeletorOcorrenciasAuditoria } from "../components/SeletorOcorrenciasAuditoria";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { useSelecao } from "../hooks/useSelecao";
 import { rotuloCampoDetalhe } from "../utils/rotuloCampoDetalhe";
 import { rotuloAcaoAuditoria, rotuloPermissaoAusente } from "../utils/rotuloAcaoAuditoria";
@@ -119,15 +120,6 @@ export function SuperAdminAuditoriaPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page, pageSize, actorType, grupoId, ordem]);
 
-  const porEntidade = useMemo(() => {
-    const mapa = new Map<string, OcorrenciaAuditoria[]>();
-    for (const o of ocorrencias) {
-      const lista = mapa.get(o.entidade) ?? [];
-      lista.push(o);
-      mapa.set(o.entidade, lista);
-    }
-    return mapa;
-  }, [ocorrencias]);
 
 
   function aplicarFiltros() {
@@ -233,43 +225,12 @@ export function SuperAdminAuditoriaPage() {
       </div>
 
       {ocorrencias.length > 0 && (
-        <div className="card" style={{ padding: 12, marginBottom: 16 }}>
-          <strong style={{ display: "block", marginBottom: 8, fontSize: 13 }}>
-            Selecionar os ocorridos:
-          </strong>
-          <div style={{ display: "flex", gap: 24, flexWrap: "wrap" }}>
-            {Array.from(porEntidade.entries()).map(([entidade, itens]) => (
-              <div key={entidade}>
-                <div
-                  style={{
-                    fontWeight: 600,
-                    fontSize: 12,
-                    color: "#000",
-                    marginBottom: 4,
-                  }}
-                >
-                  {entidade}
-                </div>
-                {itens.map((o) => {
-                  const chave = `${o.entidade}::${o.acao}`;
-                  return (
-                    <label
-                      key={chave}
-                      style={{ display: "block", fontSize: 12.5 }}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={selecionadas.has(chave)}
-                        onChange={() => alternarSelecao(chave)}
-                      />{" "}
-                      {rotuloAcaoAuditoria(o.acao)}
-                    </label>
-                  );
-                })}
-              </div>
-            ))}
-          </div>
-        </div>
+        <SeletorOcorrenciasAuditoria
+          ocorrencias={ocorrencias}
+          selecionadas={selecionadas}
+          alternar={alternarSelecao}
+          limpar={() => setSelecionadas(new Set())}
+        />
       )}
 
       {erro && <p style={{ color: "#b91c1c" }}>{erro}</p>}
