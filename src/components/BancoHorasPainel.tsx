@@ -121,12 +121,12 @@ export function BancoHorasPainel({ motoristaId }: { motoristaId: string }) {
         abaixo quando isso acontecer de verdade. Só horas, nenhum valor em R$.
       </p>
 
-      <div
+      <div className="linha-filtros"
         style={{
           display: "flex",
           gap: 12,
           flexWrap: "wrap",
-          alignItems: "flex-end",
+          alignItems: "center",
           marginBottom: 12,
         }}
       >
@@ -234,13 +234,13 @@ export function BancoHorasPainel({ motoristaId }: { motoristaId: string }) {
             </div>
           </div>
 
-          <form
+          <form className="linha-filtros"
             onSubmit={onRegistrar}
             style={{
               display: "flex",
               gap: 12,
               flexWrap: "wrap",
-              alignItems: "flex-end",
+              alignItems: "center",
               marginBottom: 16,
             }}
           >

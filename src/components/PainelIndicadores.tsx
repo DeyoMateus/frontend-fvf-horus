@@ -534,11 +534,11 @@ export function PainelIndicadores() {
       </h2>
 
       <div
-        className="card"
+        className="card linha-filtros"
         style={{
           display: "flex",
           gap: 16,
-          alignItems: "flex-end",
+          alignItems: "center",
           flexWrap: "wrap",
           marginBottom: 16,
         }}
@@ -564,7 +564,7 @@ export function PainelIndicadores() {
             onChange={(e) => setFim(e.target.value)}
           />
         </label>
-        <div style={{ display: "flex", gap: 6, alignItems: "flex-end" }}>
+        <div className="linha-filtros" style={{ display: "flex", gap: 6, alignItems: "center" }}>
           {OPCOES_PERIODO_RAPIDO.map((o) => (
             <button
               key={o.dias}
@@ -851,11 +851,11 @@ export function PainelIndicadores() {
                   seção, sempre começando nos últimos 60 dias, com
                   jeito de trocar (datas ou atalhos) sem afetar os
                   cartões de indicador acima. */}
-              <div
+              <div className="linha-filtros"
                 style={{
                   display: "flex",
                   gap: 12,
-                  alignItems: "flex-end",
+                  alignItems: "center",
                   flexWrap: "wrap",
                   margin: "10px 0",
                 }}

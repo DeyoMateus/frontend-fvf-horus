@@ -362,12 +362,12 @@ export function SuperAdminGrupoDetailPage() {
       </p>
 
       {editandoGrupo ? (
-        <form
+        <form className="linha-filtros"
           onSubmit={salvarGrupo}
           style={{
             display: "flex",
             gap: 8,
-            alignItems: "flex-end",
+            alignItems: "center",
             maxWidth: 480,
           }}
         >
@@ -469,13 +469,13 @@ export function SuperAdminGrupoDetailPage() {
               empresaEditandoId === e.id ? (
                 <tr key={e.id}>
                   <td colSpan={8}>
-                    <form
+                    <form className="linha-filtros"
                       onSubmit={salvarEmpresa}
                       style={{
                         display: "grid",
                         gridTemplateColumns: "1.5fr 1fr 1fr auto auto",
                         gap: 8,
-                        alignItems: "flex-end",
+                        alignItems: "center",
                       }}
                     >
                       <div>
@@ -674,13 +674,13 @@ export function SuperAdminGrupoDetailPage() {
         </div>
 
         {criandoUsuario && (
-          <form
+          <form className="linha-filtros"
             onSubmit={salvarNovoUsuario}
             style={{
               display: "grid",
               gridTemplateColumns: "1fr 1fr 1fr 0.7fr 1.8fr",
               gap: 8,
-              alignItems: "flex-end",
+              alignItems: "center",
               marginBottom: 16,
             }}
           >
@@ -801,13 +801,13 @@ export function SuperAdminGrupoDetailPage() {
               usuarioEditandoId === u.id ? (
                 <tr key={u.id}>
                   <td colSpan={6}>
-                    <form
+                    <form className="linha-filtros"
                       onSubmit={salvarUsuario}
                       style={{
                         display: "grid",
                         gridTemplateColumns: "1fr 1fr auto auto",
                         gap: 8,
-                        alignItems: "flex-end",
+                        alignItems: "center",
                       }}
                     >
                       <div>

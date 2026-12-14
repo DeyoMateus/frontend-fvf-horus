@@ -163,7 +163,7 @@ export function BancoHorasRazaoPainel({
       )}
 
       {ehAdmin && (
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "flex-end", marginBottom: 12 }}>
+        <div className="linha-filtros" style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginBottom: 12 }}>
           <div><label>Data de referência</label><input type="date" value={aData} onChange={(e) => setAData(e.target.value)} /></div>
           <button
             type="button"
@@ -186,7 +186,7 @@ export function BancoHorasRazaoPainel({
         </div>
       )}
 
-      <form
+      <form className="linha-filtros"
         onSubmit={(e: FormEvent) => { e.preventDefault(); void executar(async () => {
               const r = (await creditarPeriodoRazao(motoristaId, cInicio, cFim)) as {
                 dias?: Array<{ dia: string; resultado: string }>;
@@ -208,16 +208,16 @@ export function BancoHorasRazaoPainel({
                 );
               }
             }); }}
-        style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "flex-end", marginBottom: 12 }}
+        style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginBottom: 12 }}
       >
         <div><label>Creditar horas apuradas de</label><input type="date" value={cInicio} onChange={(e) => setCInicio(e.target.value)} /></div>
         <div><label>até</label><input type="date" value={cFim} onChange={(e) => setCFim(e.target.value)} /></div>
         <button type="submit" disabled={ocupado}>Creditar período</button>
       </form>
 
-      <form
+      <form className="linha-filtros"
         onSubmit={(e: FormEvent) => { e.preventDefault(); if (dObs.trim().length < 5) { setErro("Informe a observação (mínimo de 5 caracteres)."); return; } void executar(async () => { const r = await debitarRazao(motoristaId, { tipo: dTipo, minutos: minutos(dHoras), data: dData, observacao: dObs.trim(), chaveIdempotencia: chaveDebito }); setChaveDebito(crypto.randomUUID()); return r; }); }}
-        style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "flex-end", marginBottom: 12 }}
+        style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginBottom: 12 }}
       >
         <div>
           <label>Débito</label>
@@ -233,9 +233,9 @@ export function BancoHorasRazaoPainel({
       </form>
 
       {ehAdmin && (
-        <form
+        <form className="linha-filtros"
           onSubmit={(e: FormEvent) => { e.preventDefault(); void executar(() => corrigirRazao(motoristaId, { sentido: kSentido, minutos: minutos(kHoras), data: dData, observacao: kObs.trim() })); }}
-          style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "flex-end", marginBottom: 12 }}
+          style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginBottom: 12 }}
         >
           <div>
             <label>Correção manual</label>
@@ -251,9 +251,9 @@ export function BancoHorasRazaoPainel({
       )}
 
       {ehAdmin && (
-        <form
+        <form className="linha-filtros"
           onSubmit={(e: FormEvent) => { e.preventDefault(); void executar(async () => { const r = await reapurarDiaRazao(motoristaId, { data: rData, observacao: rObs.trim() }); setRObs(""); return r; }); }}
-          style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "flex-end", marginBottom: 12 }}
+          style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginBottom: 12 }}
         >
           <div><label>Reapurar dia já lançado</label><input type="date" value={rData} onChange={(e) => setRData(e.target.value)} required /></div>
           <div><label>Motivo (mín. 10 caracteres)</label><input minLength={10} maxLength={300} value={rObs} onChange={(e) => setRObs(e.target.value)} required /></div>

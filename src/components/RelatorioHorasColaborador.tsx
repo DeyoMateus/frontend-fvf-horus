@@ -102,12 +102,12 @@ export function RelatorioHorasColaborador({
           opcionais.
         </p>
         <form onSubmit={onGerarPreviaHolerite}>
-          <div
+          <div className="linha-filtros"
             style={{
               display: "flex",
               gap: 12,
               flexWrap: "wrap",
-              alignItems: "flex-end",
+              alignItems: "center",
             }}
           >
             <div>

@@ -344,15 +344,7 @@ function AbaPedidos() {
         </p>
       )}
 
-      <div
-        style={{
-          display: "flex",
-          gap: 16,
-          marginBottom: 16,
-          alignItems: "flex-end",
-          flexWrap: "wrap",
-        }}
-      >
+      <div className="linha-filtros" style={{ marginBottom: 16 }}>
         <label>
           Situação:{" "}
           <select
@@ -605,15 +597,7 @@ function AbaCiencias() {
             : `${pendentes} motorista(s) ainda sem ciência completa (o app deles fica bloqueado até darem).`}
         </p>
       )}
-      <div
-        style={{
-          display: "flex",
-          gap: 16,
-          marginBottom: 16,
-          alignItems: "flex-end",
-          flexWrap: "wrap",
-        }}
-      >
+      <div className="linha-filtros" style={{ marginBottom: 16 }}>
         <label>
           Motorista:{" "}
           <input

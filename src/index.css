@@ -1571,3 +1571,42 @@ button.menu-download-item:hover:not(:disabled) {
   background: #ec5705;
   color: #fff;
 }
+
+/* Rodada 829: linha de filtros padrão (modelo: filtro de período do Painel). Rótulo ao lado do
+   campo, todos os campos e botões centralizados na mesma linha, quebrando só quando não cabe. */
+.linha-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+.linha-filtros label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  white-space: nowrap;
+}
+.linha-filtros label br {
+  display: none;
+}
+.linha-filtros input:not([type="checkbox"]):not([type="radio"]),
+.linha-filtros select {
+  display: inline-block;
+  width: auto;
+  margin: 0;
+  padding: 6px 8px;
+  font-size: 13px;
+}
+.linha-filtros > button,
+.linha-filtros label + button {
+  padding: 6px 14px;
+  font-size: 13px;
+}
+/* Campo no formato <div><label/>campo</div> dentro da linha: rótulo ao lado do campo. */
+.linha-filtros > div:has(> label + input),
+.linha-filtros > div:has(> label + select) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}

@@ -142,15 +142,7 @@ export function SuperAdminAuditoriaPage() {
         para investigar um cliente específico sem precisar logar como ele.
       </p>
 
-      <div
-        style={{
-          display: "flex",
-          gap: 16,
-          marginBottom: 16,
-          alignItems: "flex-end",
-          flexWrap: "wrap",
-        }}
-      >
+      <div className="linha-filtros" style={{ marginBottom: 16 }}>
         <label>
           Empresa mãe:{" "}
           <select value={grupoId} onChange={(e) => setGrupoId(e.target.value)}>

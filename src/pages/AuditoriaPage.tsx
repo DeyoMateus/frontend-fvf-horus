@@ -178,15 +178,7 @@ export function AuditoriaPage() {
         />
       )}
 
-      <div
-        style={{
-          display: "flex",
-          gap: 16,
-          marginBottom: 16,
-          alignItems: "flex-end",
-          flexWrap: "wrap",
-        }}
-      >
+      <div className="linha-filtros" style={{ marginBottom: 16 }}>
         <label>
           De:{" "}
           <input

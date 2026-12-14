@@ -184,13 +184,13 @@ export function FiscalizacaoPage() {
         </DicaAoPassar>
       </h2>
 
-      <div
+      <div className="linha-filtros"
         style={{
           display: "flex",
           gap: 16,
           marginBottom: 16,
           flexWrap: "wrap",
-          alignItems: "flex-end",
+          alignItems: "center",
         }}
       >
         <label>

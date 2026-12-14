@@ -140,16 +140,7 @@ export function IndicadoresPage() {
                 Métricas e indicadores ficam no Painel.
               </DicaAoPassar>
             </h2>
-        <div
-          className="card"
-          style={{
-            display: "flex",
-            gap: 16,
-            alignItems: "flex-end",
-            flexWrap: "wrap",
-            marginBottom: 16,
-          }}
-        >
+        <div className="card linha-filtros" style={{ marginBottom: 16 }}>
           <label>
             Início
             <br />

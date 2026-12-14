@@ -672,45 +672,44 @@ export function PainelFolgas({
         </div>
       </div>
 
+      {/* Rodada 829: mesmo formato do filtro de período do Painel (tudo numa linha). */}
       <div
-        className="card"
-        style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "flex-end", margin: "12px 0", padding: "8px 12px" }}
+        className="card linha-filtros"
+        style={{ justifyContent: "space-between", margin: "12px 0", padding: "10px 14px" }}
         data-tour="folgas-periodo"
       >
         <div style={{ fontSize: 13 }}>
           <strong>Período dos pedidos negados e das folgas não realizadas</strong>
           <div style={{ color: "#000", fontSize: 12 }}>Mostrando: {textoPeriodo}</div>
         </div>
-        <div style={{ display: "flex", gap: 6 }}>
-          {ATALHOS_PERIODO.map((d) => (
-            <button
-              key={d}
-              type="button"
-              className={"dias" in periodo && periodo.dias === d ? undefined : "secondary"}
-              style={{ padding: "4px 10px", fontSize: 12 }}
-              onClick={() => escolherAtalho(d)}
-            >
-              {d} dias
-            </button>
-          ))}
+        <div className="linha-filtros" style={{ fontSize: 12 }}>
+          <span>Período personalizado:</span>
+          <input type="date" value={deData} onChange={(e) => setDeData(e.target.value)} aria-label="De" />
+          <span>até</span>
+          <input type="date" value={ateData} onChange={(e) => setAteData(e.target.value)} aria-label="Até" />
+          <button
+            type="button"
+            className="secondary"
+            style={{ padding: "4px 10px", fontSize: 12 }}
+            onClick={aplicarDatas}
+          >
+            Aplicar
+          </button>
+          <span style={{ display: "inline-flex", gap: 6 }}>
+            {ATALHOS_PERIODO.map((d) => (
+              <button
+                key={d}
+                type="button"
+                className={"dias" in periodo && periodo.dias === d ? undefined : "secondary"}
+                style={{ padding: "4px 10px", fontSize: 12 }}
+                onClick={() => escolherAtalho(d)}
+              >
+                {d} dias
+              </button>
+            ))}
+          </span>
         </div>
-        <label style={{ fontSize: 12 }}>
-          De
-          <input type="date" value={deData} onChange={(e) => setDeData(e.target.value)} />
-        </label>
-        <label style={{ fontSize: 12 }}>
-          Até
-          <input type="date" value={ateData} onChange={(e) => setAteData(e.target.value)} />
-        </label>
-        <button
-          type="button"
-          className="secondary"
-          style={{ padding: "4px 10px", fontSize: 12 }}
-          onClick={aplicarDatas}
-        >
-          Aplicar período
-        </button>
-        {erroPeriodo && <span className="error-text" style={{ fontSize: 12 }}>{erroPeriodo}</span>}
+        {erroPeriodo && <span className="error-text" style={{ fontSize: 12, width: "100%" }}>{erroPeriodo}</span>}
       </div>
 
       <div
