@@ -15,6 +15,8 @@ export const SlotAbasContext = createContext<HTMLElement | null>(null);
 export interface AbaDef {
   id: string;
   rotulo: string;
+  /** Rodada 828: quantidade da aba num selo padrão (em vez de "(n)" solto no texto). */
+  contador?: number;
 }
 
 const PREFIXO_ABA_LEMBRADA = "fvfhorus.aba.";
@@ -78,6 +80,7 @@ export function AbasTopo({
           }}
         >
           {a.rotulo}
+          {a.contador !== undefined && <span className="aba-topo-contador">{a.contador}</span>}
         </button>
       ))}
     </nav>,

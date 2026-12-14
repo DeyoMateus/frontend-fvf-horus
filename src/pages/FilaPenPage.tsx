@@ -179,10 +179,11 @@ export function FilaPenPage() {
       <AbasTopo
         abas={ABAS.map((a) => ({
           id: a.id,
-          rotulo: `${a.rotulo} (${a.id === "todas" ? fila.length : contagem(a.id)})`,
+          rotulo: a.rotulo,
+          contador: a.id === "todas" ? fila.length : contagem(a.id),
         }))}
       />
-      <h1>Pendências</h1>
+      <h2>Pendências</h2>
       {ehAdmin && aba === "banco" && (
         <div className="card" style={{ marginBottom: 12 }}>
           <p style={{ marginTop: 0 }}>

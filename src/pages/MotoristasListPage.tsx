@@ -323,9 +323,9 @@ export function MotoristasListPage() {
       <AbasTopo
         padrao={abaPadrao}
         abas={[
-          { id: "todos", rotulo: `Todos (${motoristas.length})` },
-          { id: "motoristas", rotulo: `Motoristas (${qtdMotoristas})` },
-          { id: "ajudantes", rotulo: `Ajudantes (${qtdAjudantes})` },
+          { id: "todos", rotulo: "Todos", contador: motoristas.length },
+          { id: "motoristas", rotulo: "Motoristas", contador: qtdMotoristas },
+          { id: "ajudantes", rotulo: "Ajudantes", contador: qtdAjudantes },
         ]}
       />
 

@@ -1536,3 +1536,38 @@ button.menu-download-item:hover:not(:disabled) {
   width: 100%;
   justify-self: center;
 }
+
+/* Rodada 828: mesmo espaçamento e formatação em todas as telas com abas.
+   - Distância fixa entre a barra de abas e o conteúdo.
+   - O primeiro elemento da tela (título, cartão, texto) começa colado nesse espaço, sem margem
+     extra de cima, e o título da tela tem sempre o mesmo tamanho e o mesmo espaço abaixo.
+   - A quantidade de cada aba aparece num selo, em vez de "(n)" no texto. */
+.content-topo {
+  margin-bottom: 16px;
+}
+.content-inner > .content-topo ~ * > :first-child,
+.content-inner > .content-topo ~ * > :first-child > :first-child {
+  margin-top: 0;
+}
+.content-inner > .content-topo ~ div > h2:first-child,
+.content-inner > .content-topo ~ div > h2:first-of-type {
+  font-size: 22px;
+  margin: 0 0 12px;
+}
+.aba-topo-contador {
+  display: inline-block;
+  min-width: 18px;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 9px;
+  background: #e5e7eb;
+  color: #111827;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+  text-align: center;
+}
+.abas-topo .aba-topo.ativa .aba-topo-contador {
+  background: #ec5705;
+  color: #fff;
+}
