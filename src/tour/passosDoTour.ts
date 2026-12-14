@@ -137,11 +137,11 @@ export const PASSOS_DO_TOUR: PassoDoTour[] = [
   },
   {
     modulo: "menu",
-    alvo: nav("/usuarios"),
+    alvo: 'css:[data-tour="usuarios"]',
     somenteAdmin: true,
     titulo: "Usuários",
     texto:
-      "Esta tela aparece só para administradores. Mostra todos os gestores e administradores com acesso ao painel do seu grupo e permite ativar ou desativar cada um.",
+      "Ícone de pessoas no rodapé do menu, antes da engrenagem de Configuração. Aparece só para administradores. Mostra todos os gestores e administradores com acesso ao painel do seu grupo e permite ativar ou desativar cada um.",
   },
   {
     modulo: "menu",

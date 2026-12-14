@@ -53,9 +53,7 @@ const ITENS_NAV: {
   { to: "/auditoria", label: "Auditoria", abreviacao: "AU" },
   // Rodada 206 (LGPD): pedidos de titulares e ciências.
   { to: "/lgpd", label: "Privacidade (LGPD)", abreviacao: "LG" },
-  // Gestão do time do próprio grupo, exclusiva do ADMIN
-  // (ver UsuariosEmpresaPage.tsx e UsuariosEmpresaController).
-  { to: "/usuarios", label: "Usuários", abreviacao: "US", somenteAdmin: true },
+  // Rodada 832: "Usuários" saiu daqui e virou ícone no rodapé do menu (antes da engrenagem).
   {
     to: "/retencao",
     label: "Retenção de dados",
@@ -195,6 +193,33 @@ function LayoutInterno() {
             )}
           </div>
           <div className="sidebar-acoes">
+            {/* Rodada 832: Usuários (só ADMIN), depois Configuração, depois Sair, na mesma linha. */}
+            {usuario?.papel === "ADMIN" && (
+              <NavLink
+                to="/usuarios"
+                className="botao-perfil botao-perfil-icone"
+                title="Usuários"
+                aria-label="Usuários"
+                data-tour="usuarios"
+              >
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                  <circle cx="9" cy="7" r="4" />
+                  <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                  <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                </svg>
+              </NavLink>
+            )}
             <NavLink
               to="/perfil"
               className="botao-perfil botao-perfil-icone"
@@ -233,9 +258,12 @@ function LayoutInterno() {
           <div className="content-topo">
             <div className="content-topo-abas" ref={setSlotAbas} />
             <BuscaGlobal
-              telas={ITENS_NAV.filter(
-                (item) => !item.somenteAdmin || usuario?.papel === "ADMIN",
-              )}
+              telas={[
+                ...ITENS_NAV,
+                // Rodada 832: continua achável pela busca, mesmo fora da lista do menu.
+                { to: "/usuarios", label: "Usuários", abreviacao: "US", somenteAdmin: true },
+                { to: "/perfil", label: "Configuração", abreviacao: "CF" },
+              ].filter((item) => !item.somenteAdmin || usuario?.papel === "ADMIN")}
             />
             <NotificationBell />
           </div>
