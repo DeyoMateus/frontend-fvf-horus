@@ -192,7 +192,7 @@ export function RegrasDeFolga({
           }
           onClick={() => setForm({ ...FORM_VAZIO })}
         >
-          Nova regra
+          + Nova regra
         </button>
       </div>
       {regras.length >= LIMITE_REGRAS && (
@@ -201,7 +201,8 @@ export function RegrasDeFolga({
           para criar outra.
         </p>
       )}
-      <p style={{ fontSize: 12, marginTop: 4 }}>
+      {/* Rodada 833: mais espaço entre o título/botão e o texto. */}
+      <p style={{ fontSize: 12, marginTop: 14 }}>
         Cada CNPJ usa uma única regra por vez, e cada motorista é tratado pela
         regra do CNPJ em que está cadastrado. Com direito a folga a cada 6 dias,
         trabalhar 6 dias e não folgar no sétimo já é 1 folga vencida; com 13 dias
