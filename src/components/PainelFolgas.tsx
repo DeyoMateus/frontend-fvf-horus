@@ -1,4 +1,5 @@
 import { MenuDownload } from "./MenuDownload";
+import { DicaAoPassar } from "./DicaAoPassar";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { getFolgaDashboard } from "../api/folgaDashboard";
@@ -476,7 +477,14 @@ function DetalheIndicador({
  * principal. Os alertas de folga vencida chegam como alertas de jornada
  * (atenção/crítico) e levam para esta tela.
  */
-export function PainelFolgas({ versao = 0 }: { versao?: number }) {
+export function PainelFolgas({
+  versao = 0,
+  secao = "dashboard",
+}: {
+  versao?: number;
+  /** Rodada 827: "Pedidos de folga" em abas; o dashboard e as regras são abas separadas. */
+  secao?: "dashboard" | "regras";
+}) {
   const [dados, setDados] = useState<FolgaDashboard | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [aberto, setAberto] = useState<Indicador | null>(null);
@@ -599,6 +607,20 @@ export function PainelFolgas({ versao = 0 }: { versao?: number }) {
   const t = dados.totais;
   const semRegra = dados.empresas.every((e) => e.regra === null);
 
+  if (secao === "regras") {
+    return (
+      <div style={{ marginBottom: 24 }}>
+        <RegrasDeFolga empresas={dados.empresas} aoAlterar={() => void carregar()} />
+        {t.semConfiguracao > 0 && !semRegra && (
+          <p style={{ fontSize: 12 }}>
+            {t.semConfiguracao} motorista(s) de CNPJ sem regra de folga ficam fora
+            dos indicadores e dos alertas.
+          </p>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div style={{ marginBottom: 24 }}>
       <div
@@ -610,7 +632,41 @@ export function PainelFolgas({ versao = 0 }: { versao?: number }) {
           gap: 8,
         }}
       >
-        <h2 style={{ margin: 0 }}>Dashboard de folgas</h2>
+        <h2 style={{ margin: 0 }}>
+          Dashboard de folgas
+          <DicaAoPassar label="O que cada indicador mostra" largura={440}>
+            <div style={{ marginBottom: 6 }}>
+              <strong>De folga hoje:</strong> motoristas com folga concedida para o dia de hoje.
+            </div>
+            <div style={{ marginBottom: 6 }}>
+              <strong>Folgas vencidas:</strong> motoristas que já passaram do número de dias de
+              trabalho permitido pela regra de folga e ainda não folgaram. Fica em atenção e passa a
+              crítico ao atingir o limite configurado.
+            </div>
+            <div style={{ marginBottom: 6 }}>
+              <strong>Folgas marcadas:</strong> motoristas com folga concedida em um dia futuro.
+            </div>
+            <div style={{ marginBottom: 6 }}>
+              <strong>Pedidos em aberto:</strong> pedidos feitos pelos motoristas que aguardam a
+              decisão do RH.
+            </div>
+            <div style={{ marginBottom: 6 }}>
+              <strong>Pedidos negados:</strong> pedidos negados pelo RH ou automaticamente por falta
+              de resposta, no período escolhido no filtro logo abaixo (padrão: 90 dias).
+            </div>
+            <div style={{ marginBottom: 6 }}>
+              <strong>Folgas não realizadas:</strong> dias de folga marcados em que o motorista acabou
+              trabalhando, no período escolhido no filtro logo abaixo (padrão: 90 dias). Ficam
+              registrados para o RH.
+            </div>
+            <div>
+              O período dos pedidos negados e das folgas não realizadas pode ser trocado pelos
+              atalhos de 30, 60 e 90 dias ou por datas livres (até 366 dias); os demais indicadores
+              mostram sempre a situação de hoje. Clique em qualquer indicador para ver a lista
+              completa de motoristas ou pedidos.
+            </div>
+          </DicaAoPassar>
+        </h2>
         <div data-tour="folgas-exportar">
           <MenuDownload opcoes={[{ rotulo: "Baixar tudo (Excel)", onClick: baixarTudo }]} />
         </div>
@@ -717,15 +773,6 @@ export function PainelFolgas({ versao = 0 }: { versao?: number }) {
           descricao="Folgas marcadas em que o motorista trabalhou; ficam registradas para o RH"
         />
       </div>
-
-      <RegrasDeFolga empresas={dados.empresas} aoAlterar={() => void carregar()} />
-
-      {t.semConfiguracao > 0 && !semRegra && (
-        <p style={{ fontSize: 12 }}>
-          {t.semConfiguracao} motorista(s) de CNPJ sem regra de folga ficam fora
-          dos indicadores e dos alertas.
-        </p>
-      )}
 
       <RankingFolgas dados={dados} />
 

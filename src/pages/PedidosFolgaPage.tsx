@@ -1,7 +1,9 @@
 import { mensagemDoErro } from "../utils/mensagemDoErro";
 import { Esqueleto } from "../components/Esqueleto";
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import { AbasTopo, useAbaAtiva, type AbaDef } from "../components/AbasTopo";
+import { DicaAoPassar } from "../components/DicaAoPassar";
 import {
   aprovarPedidoFolga,
   listarHistoricoPedidosFolga,
@@ -16,6 +18,12 @@ import { useToast } from "../components/ToastProvider";
 import { TextoLongo } from "../components/TextoLongo";
 import { CampoTextoExpansivel } from "../components/CampoTextoExpansivel";
 import { PainelFolgas } from "../components/PainelFolgas";
+
+const ABAS_FOLGA: AbaDef[] = [
+  { id: "dashboard", rotulo: "Dashboard de folgas" },
+  { id: "regras", rotulo: "Regras de folga" },
+  { id: "pedidos", rotulo: "Aguardando decisão e já decididos" },
+];
 
 function fmtDia(iso: string): string {
   return iso.slice(0, 10).split("-").reverse().join("/");
@@ -40,6 +48,11 @@ function totalDias(s: SolicitacaoFolga): number {
  */
 export function PedidosFolgaPage() {
   const toast = useToast();
+  // Rodada 827: abas. Sem aba pedida na URL, abre sempre no Dashboard de folgas (os links de
+  // alerta com ?secao=ranking caem nele também).
+  const [params] = useSearchParams();
+  const abaPedida = params.get("aba") ? undefined : "dashboard";
+  const aba = useAbaAtiva(ABAS_FOLGA, abaPedida, "dashboard");
   const [pendentes, setPendentes] = useState<SolicitacaoFolga[]>([]);
   const [historico, setHistorico] = useState<PaginaHistoricoFolga | null>(null);
   const [pagina, setPagina] = useState(1);
@@ -101,56 +114,20 @@ export function PedidosFolgaPage() {
 
   return (
     <div>
-      <h1>Pedidos de folga</h1>
-      <div className="card" style={{ marginBottom: 12 }}>
-        <h3 style={{ marginTop: 0 }}>O que cada indicador mostra</h3>
-        <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13, lineHeight: 1.7, color: "#000" }}>
-          <li>
-            <strong>De folga hoje:</strong> motoristas com folga concedida para
-            o dia de hoje.
-          </li>
-          <li>
-            <strong>Folgas vencidas:</strong> motoristas que já passaram do
-            número de dias de trabalho permitido pela regra de folga e ainda não
-            folgaram. Fica em atenção e passa a crítico ao atingir o limite
-            configurado.
-          </li>
-          <li>
-            <strong>Folgas marcadas:</strong> motoristas com folga concedida em
-            um dia futuro.
-          </li>
-          <li>
-            <strong>Pedidos em aberto:</strong> pedidos feitos pelos motoristas
-            que aguardam a decisão do RH.
-          </li>
-          <li>
-            <strong>Pedidos negados:</strong> pedidos negados pelo RH ou
-            automaticamente por falta de resposta, no período escolhido no filtro de período logo abaixo (padrão: 90 dias).
-          </li>
-          <li>
-            <strong>Folgas não realizadas:</strong> dias de folga marcados em que
-            o motorista acabou trabalhando, no período escolhido no filtro de período logo abaixo (padrão: 90 dias). Ficam
-            registrados para o RH.
-          </li>
-        </ul>
-        <p style={{ fontSize: 12, color: "#000", margin: "8px 0 0" }}>
-          O período dos pedidos negados e das folgas não realizadas pode ser
-          trocado pelos atalhos de 30, 60 e 90 dias ou por datas livres (até 366
-          dias); os demais indicadores mostram sempre a situação de hoje. Clique
-          em qualquer indicador logo abaixo para ver a lista completa de
-          motoristas ou pedidos.
-        </p>
-      </div>
-      <PainelFolgas versao={versaoDashboard} />
-      <p style={{ fontSize: 13 }}>
-        Os motoristas pedem a folga pelo aplicativo (um ou vários dias seguidos,
-        de hoje em diante). Aceite ou negue com justificativa. Para lançar folga
-        sem pedido, use a tela do motorista.
-      </p>
+      <AbasTopo abas={ABAS_FOLGA} padrao={abaPedida} inicial="dashboard" />
+      {aba === "dashboard" && <PainelFolgas versao={versaoDashboard} />}
+      {aba === "regras" && <PainelFolgas versao={versaoDashboard} secao="regras" />}
 
+      {aba === "pedidos" && (
+      <>
       <div className="card">
         <h2 style={{ marginTop: 0 }}>
           Aguardando decisão ({pendentes.length})
+          <DicaAoPassar label="Como funcionam os pedidos de folga">
+            Os motoristas pedem a folga pelo aplicativo (um ou vários dias seguidos, de hoje em
+            diante). Aceite ou negue com justificativa. Para lançar folga sem pedido, use a tela do
+            motorista.
+          </DicaAoPassar>
         </h2>
         {carregando && <Esqueleto />}
         {erro && <p className="error-text">{erro}</p>}
@@ -306,6 +283,8 @@ export function PedidosFolgaPage() {
           </>
         )}
       </div>
+      </>
+      )}
     </div>
   );
 }

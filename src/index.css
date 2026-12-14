@@ -1516,10 +1516,11 @@ button.menu-download-item:hover:not(:disabled) {
   align-items: start;
 }
 
-/* Rodada 823: em tela grande a coluna do conteúdo (1000px) deixava a Configuração estreita e com
-   sobra dos lados. Páginas marcadas com .pagina-larga usam mais da tela, crescendo com ela. */
+/* Rodadas 823/824: em tela grande a coluna do conteúdo (1000px) deixava as telas estreitas e com
+   sobra dos lados. A partir de 1400px de largura, TODAS as telas do painel crescem com a tela,
+   até 1500px (88% da largura). Abaixo disso, nada muda. */
 @media (min-width: 1400px) {
-  .content-inner:has(.pagina-larga) {
+  .content-inner {
     max-width: min(1500px, 88vw);
   }
   .config-grade {

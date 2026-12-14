@@ -42,10 +42,9 @@ const ABAS_FECHAMENTO: AbaDef[] = [
   // Vieram da ficha do motorista; cada aba tem o seletor de motorista.
   { id: "tratamento", rotulo: "Tratamento de ponto" },
   { id: "banco", rotulo: "Banco de horas do colaborador" },
-  { id: "periodos", rotulo: "Travar período (fechamento oficial)" },
 ];
 
-const ABAS_POR_MOTORISTA = new Set(["tratamento", "banco", "periodos"]);
+const ABAS_POR_MOTORISTA = new Set(["tratamento", "banco"]);
 
 /**
  * Seletor de motorista das abas que tratam um motorista por vez. A escolha fica
@@ -105,7 +104,7 @@ export function IndicadoresPage() {
   const abaPedida =
     params.get("secao") === "solicitacoes-pendentes"
       ? "solicitacoes"
-      : params.get("aba") === "relatorio"
+      : params.get("aba") === "relatorio" || params.get("aba") === "periodos"
         ? "folha"
         : undefined;
   const aba = useAbaAtiva(ABAS_FECHAMENTO, abaPedida);
@@ -136,7 +135,8 @@ export function IndicadoresPage() {
               <DicaAoPassar label="Sobre a folha de ponto">
                 Folha de ponto do período em PDF, pronta para pagar: de um, de
                 vários ou de todos os colaboradores. Abaixo, a prévia na tela de um
-                colaborador. Para travar o período, use a aba "Travar período".
+                colaborador. "Fechar período (oficial)" trava o período: a folha passa a
+                sair do fechamento e não entram mais ajustes.
                 Métricas e indicadores ficam no Painel.
               </DicaAoPassar>
             </h2>
@@ -212,7 +212,15 @@ export function IndicadoresPage() {
               onEscolher={escolherMotorista}
             />
             {motoristaEscolhido && (
-              <MotoristaDetailPage key={motoristaEscolhido} motoristaId={motoristaEscolhido} somente="relatorio" />
+              <>
+                <MotoristaDetailPage key={motoristaEscolhido} motoristaId={motoristaEscolhido} somente="relatorio" />
+                {/* Rodada 825: fechamentos do colaborador (antes a aba "Travar período"). */}
+                <FechamentosPeriodoPainel
+                  key={`f-${motoristaEscolhido}`}
+                  motoristaId={motoristaEscolhido}
+                  ehAdmin={usuario?.papel === "ADMIN"}
+                />
+              </>
             )}
           </div>
         </>
@@ -246,9 +254,6 @@ export function IndicadoresPage() {
                     ehAdmin={usuario?.papel === "ADMIN"}
                   />
                 </>
-              )}
-              {aba === "periodos" && (
-                <FechamentosPeriodoPainel key={motoristaEscolhido} motoristaId={motoristaEscolhido} />
               )}
             </>
           )}

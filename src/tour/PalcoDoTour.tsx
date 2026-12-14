@@ -570,7 +570,7 @@ function PalcoFolgas() {
   return (
     <div>
       <Aviso />
-      <h1>Pedidos de folga</h1>
+      <h2 style={{ marginTop: 0 }}>Dashboard de folgas</h2>
       <div className="card" style={{ marginBottom: 12 }}>
         <h3 style={{ marginTop: 0 }}>O que cada indicador mostra</h3>
         <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13, lineHeight: 1.7 }}>

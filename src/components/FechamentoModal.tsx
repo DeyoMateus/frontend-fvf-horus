@@ -8,6 +8,8 @@ import {
   type MotoristaFechamentoBloqueado,
 } from "../api/holerite";
 import type { Motorista } from "../api/types";
+import { fecharPeriodoLote } from "../api/fechamentosPeriodo";
+import { useConfirm } from "./ConfirmProvider";
 
 /**
  * "Janela de fechamento" , pedido explícito do usuário:
@@ -41,6 +43,41 @@ export function FechamentoModal({
   const [bloqueados, setBloqueados] = useState<MotoristaFechamentoBloqueado[]>(
     [],
   );
+  // Rodada 825: fechar o período (oficial) é aqui mesmo, sobre o mesmo período e seleção.
+  const confirm = useConfirm();
+  const [resultadoFechamento, setResultadoFechamento] = useState<Awaited<
+    ReturnType<typeof fecharPeriodoLote>
+  > | null>(null);
+
+  async function onFecharPeriodo() {
+    setErro(null);
+    setResultadoFechamento(null);
+    const quem = todosSelecionados ? "de todos os colaboradores ativos" : `de ${selecionados.size} colaborador(es)`;
+    const d = (x: string) => x.split("-").reverse().join("/");
+    if (
+      !(await confirm(
+        `Fechar o período de ${d(inicio)} a ${d(fim)} ${quem}? Depois de fechado, o período não aceita mais ajustes (nem do RH nem pedidos do motorista) e a folha passa a sair sempre deste fechamento. Para corrigir, só um administrador pode reabrir, com motivo.`,
+        { textoConfirmar: "Fechar período", perigo: true },
+      ))
+    ) {
+      return;
+    }
+    setGerando(true);
+    try {
+      setResultadoFechamento(
+        await fecharPeriodoLote({
+          inicio,
+          fim,
+          ...(todosSelecionados ? {} : { motoristaIds: Array.from(selecionados) }),
+        }),
+      );
+    } catch (e) {
+      const m = (e as { response?: { data?: { message?: unknown } } }).response?.data?.message;
+      setErro(typeof m === "string" ? m : "Não foi possível fechar o período agora.");
+    } finally {
+      setGerando(false);
+    }
+  }
 
   const todosSelecionados = selecionados.size === 0;
   // Busca por nome (sem acento/maiuscula) ou CPF (so digitos). A selecao dos que ficam
@@ -133,7 +170,7 @@ export function FechamentoModal({
 
   return (
     <PopupBase
-      titulo="Fechamento de jornada"
+      titulo="Folha de ponto"
       onFechar={onFechar}
       rodape={
         <>
@@ -162,16 +199,26 @@ export function FechamentoModal({
             {gerando
               ? "Gerando…"
               : quantidadeEfetiva === 1
-                ? "Baixar fechamento (PDF)"
-                : "Baixar fechamento (.zip)"}
+                ? "Baixar folha (PDF)"
+                : "Baixar folhas (.zip)"}
+          </button>
+          <button
+            className="danger"
+            style={btnPeq}
+            onClick={onFecharPeriodo}
+            disabled={gerando}
+            title="Fecha o período oficialmente: a folha passa a sair deste fechamento e o período não aceita mais ajustes."
+          >
+            Fechar período (oficial)
           </button>
         </>
       }
     >
         <p style={{ color: "#000000", margin: "0 0 8px", fontSize: 12 }}>
-          Individual (marque um motorista) ou da frota inteira (nenhum marcado =
-          todos). Só horas, sem nenhum valor em R$: o RH decide o pagamento fora
-          da plataforma com base nas horas completas e separadas.
+          Individual (marque um colaborador) ou da frota inteira (nenhum marcado =
+          todos). Só horas, sem nenhum valor em R$. Período já fechado sai sempre do
+          fechamento oficial. "Fechar período (oficial)" trava o período: depois disso
+          não entram mais ajustes.
         </p>
 
         <div
@@ -300,6 +347,35 @@ export function FechamentoModal({
         </div>
 
         {erro && <p style={{ color: "#b91c1c", fontSize: 13 }}>{erro}</p>}
+        {resultadoFechamento && (
+          <div
+            style={{
+              border: "1px solid #e5e7eb",
+              borderRadius: 6,
+              padding: 8,
+              marginBottom: 12,
+              fontSize: 13,
+            }}
+          >
+            <strong style={{ color: "#166534" }}>
+              {resultadoFechamento.fechados.length} colaborador(es) com o período fechado.
+            </strong>
+            {resultadoFechamento.recusados.length > 0 && (
+              <>
+                <div style={{ marginTop: 6, color: "#92400e" }}>
+                  {resultadoFechamento.recusados.length} não puderam ser fechados:
+                </div>
+                <ul style={{ margin: "4px 0 0 16px" }}>
+                  {resultadoFechamento.recusados.map((r) => (
+                    <li key={r.motoristaId}>
+                      {r.nome}: {r.motivo}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </div>
+        )}
         {bloqueados.length > 0 && (
           <div
             style={{

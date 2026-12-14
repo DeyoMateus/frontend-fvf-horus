@@ -1,9 +1,10 @@
-import { FormEvent, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { AxiosError } from "axios";
+import { usePrompt } from "./PromptProvider";
 import {
   baixarFechamentoPdf,
   compararFechamento,
-  fecharPeriodo,
+  reabrirFechamento,
   listarFechamentos,
   verificarFechamento,
 } from "../api/fechamentosPeriodo";
@@ -21,17 +22,20 @@ function msg(e: unknown, padrao: string) {
 }
 
 /** Fechamentos do motorista, verificacao de integridade e comparacao com a apuracao viva. */
-export function FechamentosPeriodoPainel({ motoristaId }: { motoristaId: string }) {
+export function FechamentosPeriodoPainel({
+  motoristaId,
+  ehAdmin = false,
+}: {
+  motoristaId: string;
+  ehAdmin?: boolean;
+}) {
   const [lista, setLista] = useState<FechamentoPeriodo[]>([]);
   const [erro, setErro] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [verif, setVerif] = useState<Record<string, VerificacaoFechamento>>({});
   const [comp, setComp] = useState<Record<string, ComparacaoFechamento>>({});
   const [ocupado, setOcupado] = useState<string | null>(null);
-  const [inicio, setInicio] = useState("");
-  const [fim, setFim] = useState("");
-  const [motivo, setMotivo] = useState("");
-  const [incompleto, setIncompleto] = useState(false);
+  const prompt = usePrompt();
 
   async function carregar() {
     try {
@@ -61,62 +65,56 @@ export function FechamentosPeriodoPainel({ motoristaId }: { motoristaId: string 
     }
   }
 
-  async function fechar(ev: FormEvent) {
-    ev.preventDefault();
-    setErro(null);
-    setAviso(null);
-    setOcupado("novo");
-    try {
-      await fecharPeriodo({
-        motoristaId,
-        inicio,
-        fim,
-        ...(motivo.trim() ? { motivo: motivo.trim() } : {}),
-        ...(incompleto ? { aceitarIncompleto: true } : {}),
-      });
-      setAviso("Período fechado.");
-      setMotivo("");
+  async function reabrir(f: FechamentoPeriodo) {
+    const motivo = await prompt(
+      "Enquanto reaberto, o período volta a aceitar ajustes. Depois dos ajustes, feche de novo pela Folha de ponto. O fechamento anterior continua guardado.",
+      {
+        titulo: `Reabrir ${dia(f.periodoInicio)} a ${dia(f.periodoFim)}`,
+        placeholder: "Motivo da reabertura (mínimo 10 caracteres)",
+        textoConfirmar: "Reabrir",
+        multilinha: true,
+        perigo: true,
+        validar: (v) => (v.trim().length < 10 ? "Informe o motivo com pelo menos 10 caracteres." : null),
+      },
+    );
+    if (motivo === null) return;
+    await acao(f.id, async () => {
+      await reabrirFechamento(f.id, motivo.trim());
+      setAviso("Período reaberto. Faça os ajustes e feche de novo pela Folha de ponto.");
       await carregar();
-    } catch (e) {
-      setErro(msg(e, "Não foi possível fechar o período."));
-    } finally {
-      setOcupado(null);
+    });
+  }
+
+  // Só a versão mais recente de cada período pode ser reaberta (e só se estiver fechada).
+  const maisRecente = new Set<string>();
+  {
+    const vistos = new Set<string>();
+    for (const f of [...lista].sort((a, b) => b.versao - a.versao)) {
+      const chave = `${f.periodoInicio}|${f.periodoFim}`;
+      if (!vistos.has(chave)) {
+        vistos.add(chave);
+        maisRecente.add(f.id);
+      }
     }
   }
 
   return (
     <div className="card" style={{ marginTop: 16 }}>
-      <h3>Travar período (fechamento oficial)</h3>
+      <h3>Períodos fechados deste colaborador</h3>
       {erro && <p className="error-text">{erro}</p>}
       {aviso && <p style={{ color: "#166534", fontSize: 13 }}>{aviso}</p>}
 
-      <form onSubmit={fechar} style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "flex-end" }}>
-        <label>
-          Início
-          <input type="date" value={inicio} onChange={(e) => setInicio(e.target.value)} required />
-        </label>
-        <label>
-          Fim
-          <input type="date" value={fim} onChange={(e) => setFim(e.target.value)} required />
-        </label>
-        <label style={{ minWidth: 240 }}>
-          Motivo (obrigatório ao reabrir)
-          <input value={motivo} onChange={(e) => setMotivo(e.target.value)} maxLength={1000} />
-        </label>
-        <label style={{ display: "flex", gap: 4, alignItems: "center" }}>
-          <input type="checkbox" checked={incompleto} onChange={(e) => setIncompleto(e.target.checked)} />
-          Aceitar pontos suspeitos fora do cálculo
-        </label>
-        <button type="submit" disabled={ocupado === "novo"}>
-          Fechar período
-        </button>
-      </form>
+      <p style={{ fontSize: 13, marginTop: 0 }}>
+        Para fechar um período, use "Fechar período (oficial)" na janela da Folha de ponto. Período
+        fechado não aceita ajustes; para corrigir, um administrador reabre (com motivo) e fecha de novo.
+      </p>
 
       <table style={{ marginTop: 12 }}>
         <thead>
           <tr>
             <th>Período</th>
             <th>Versão</th>
+            <th>Situação</th>
             <th>Regra do período</th>
             <th>Criado em</th>
             <th>Motivo da reabertura</th>
@@ -126,7 +124,7 @@ export function FechamentosPeriodoPainel({ motoristaId }: { motoristaId: string 
         <tbody>
           {lista.length === 0 && (
             <tr>
-              <td colSpan={5}>Nenhum fechamento.</td>
+              <td colSpan={7}>Nenhum período fechado.</td>
             </tr>
           )}
           {lista.map((f) => {
@@ -138,6 +136,13 @@ export function FechamentosPeriodoPainel({ motoristaId }: { motoristaId: string 
                   {dia(f.periodoInicio)} a {dia(f.periodoFim)}
                 </td>
                 <td>{f.versao}</td>
+                <td>
+                  {f.situacao === "REABERTO" ? (
+                    <span style={{ color: "#92400e" }}>Reaberto</span>
+                  ) : (
+                    <span style={{ color: "#166534" }}>Fechado</span>
+                  )}
+                </td>
                 <td>
                   {f.regrasAplicadas && f.regrasAplicadas.length > 0
                     ? f.regrasAplicadas.map((t) => (
@@ -151,7 +156,13 @@ export function FechamentosPeriodoPainel({ motoristaId }: { motoristaId: string 
                 <td>{dia(f.criadoEm)}</td>
                 <td>{f.motivoReabertura ?? "—"}</td>
                 <td>
+                  {f.situacao === "FECHADO" && (
                   <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                    {ehAdmin && maisRecente.has(f.id) && (
+                      <button type="button" className="secondary" disabled={ocupado === f.id} onClick={() => reabrir(f)}>
+                        Reabrir
+                      </button>
+                    )}
                     <button
                       type="button"
                       disabled={ocupado === f.id}
@@ -178,6 +189,7 @@ export function FechamentosPeriodoPainel({ motoristaId }: { motoristaId: string 
                       PDF
                     </button>
                   </div>
+                  )}
                   {v && (
                     <p style={{ fontSize: 13, color: v.integro ? "#166534" : "#b91c1c" }}>
                       {v.integro ? "Íntegro: o conteúdo gravado não foi alterado." : "ATENÇÃO: o conteúdo gravado não confere com o hash."}

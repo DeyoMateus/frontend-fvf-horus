@@ -7,7 +7,10 @@ export interface FechamentoPeriodo {
   periodoInicio: string;
   periodoFim: string;
   versao: number;
-  hashSnapshot: string;
+  /** Nulo na versão de reabertura. */
+  hashSnapshot: string | null;
+  /** Rodada 825: FECHADO trava ajustes; REABERTO libera até fechar de novo. */
+  situacao: "FECHADO" | "REABERTO";
   motivoReabertura: string | null;
   criadoPorId: string | null;
   criadoEm: string;
@@ -44,7 +47,6 @@ export interface FecharPeriodoPayload {
   motoristaId: string;
   inicio: string;
   fim: string;
-  motivo?: string;
   aceitarIncompleto?: boolean;
 }
 
@@ -53,6 +55,24 @@ export const listarFechamentos = (motoristaId: string) =>
 
 export const fecharPeriodo = (p: FecharPeriodoPayload) =>
   api.post("/fechamentos-periodo", p).then((r) => r.data);
+
+/** Rodada 825: fecha o mesmo período de vários colaboradores (sem lista = todos os ativos). */
+export const fecharPeriodoLote = (p: {
+  inicio: string;
+  fim: string;
+  motoristaIds?: string[];
+  aceitarIncompleto?: boolean;
+}) =>
+  api
+    .post<{
+      fechados: { motoristaId: string; nome: string; versao: number }[];
+      recusados: { motoristaId: string; nome: string; motivo: string }[];
+    }>("/fechamentos-periodo/lote", p)
+    .then((r) => r.data);
+
+/** Rodada 825: reabre um período fechado (só administrador), com motivo. */
+export const reabrirFechamento = (id: string, motivo: string) =>
+  api.post(`/fechamentos-periodo/${id}/reabrir`, { motivo }).then((r) => r.data);
 
 export const verificarFechamento = (id: string) =>
   api.get<VerificacaoFechamento>(`/fechamentos-periodo/${id}/verificar`).then((r) => r.data);

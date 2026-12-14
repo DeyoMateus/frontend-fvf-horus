@@ -352,7 +352,7 @@ export const PASSOS_DO_TOUR: PassoDoTour[] = [
     alvo: "css:.abas-topo",
     titulo: "Abas do Fechamento",
     texto:
-      "Esta página tem as abas Resumo da empresa, Folha de ponto (PDF), Solicitações de ajuste de ponto, Histórico de solicitações decididas, Documentos para fiscalização e, por colaborador, Tratamento de ponto, Banco de horas do colaborador e Travar período. Clique no nome da aba para trocar o conteúdo logo abaixo. Os textos explicativos de cada título ficam no ícone de interrogação ao lado dele, é só passar o mouse ou clicar.",
+      "Esta página tem as abas Resumo da empresa, Folha de ponto (PDF), Solicitações de ajuste de ponto, Histórico de solicitações decididas, Documentos para fiscalização e, por colaborador, Tratamento de ponto e Banco de horas do colaborador. Clique no nome da aba para trocar o conteúdo logo abaixo. Os textos explicativos de cada título ficam no ícone de interrogação ao lado dele, é só passar o mouse ou clicar.",
   },
   {
     modulo: "fechamento",
@@ -360,7 +360,7 @@ export const PASSOS_DO_TOUR: PassoDoTour[] = [
     alvo: "titulo:Folha de ponto",
     titulo: "Folha de ponto",
     texto:
-      "Aqui você gera a folha de ponto do período em PDF, de um colaborador, de vários ou da frota inteira, e vê a prévia de um colaborador na tela.",
+      "Aqui você gera a folha de ponto do período em PDF, de um colaborador, de vários ou da frota inteira, vê a prévia na tela e fecha o período oficialmente. Período fechado não aceita mais ajustes e a folha passa a sair do fechamento.",
   },
   {
     modulo: "fechamento",
@@ -686,10 +686,10 @@ export const PASSOS_DO_TOUR: PassoDoTour[] = [
     modulo: "folgas",
     palco: "folgas",
     rota: "/pedidos-folga",
-    alvo: "titulo:Pedidos de folga",
+    alvo: "titulo:Dashboard de folgas",
     titulo: "Pedidos de folga",
     texto:
-      "Tela para decidir as folgas pedidas pelos motoristas.",
+      "Tela das folgas, em três abas: Dashboard de folgas (indicadores e ranking, abre sempre nela), Regras de folga e Aguardando decisão e já decididos. A explicação de cada indicador fica no ícone de interrogação ao lado do título.",
   },
   {
     modulo: "folgas",
