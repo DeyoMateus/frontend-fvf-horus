@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useListaSuspensa } from '../hooks/useListaSuspensa';
+import { Flutuante } from './Flutuante';
 import { PAISES_TELEFONE, montarTelefone, separarTelefone } from '../data/paisesTelefone';
 import type { PaisTelefone } from '../data/paisesTelefone';
 
@@ -31,8 +33,13 @@ export function TelefoneInput({
   const inicial = separarTelefone(value);
   const [pais, setPais] = useState<PaisTelefone>(inicial.pais);
   const [numeroLocal, setNumeroLocal] = useState(inicial.numeroLocal);
-  const [listaAberta, setListaAberta] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
+  const {
+    aberto: listaAberta,
+    setAberto: setListaAberta,
+    alternar: alternarLista,
+    refCampo: containerRef,
+    refLista: listaRef,
+  } = useListaSuspensa();
 
   useEffect(() => {
     const separado = separarTelefone(value);
@@ -41,16 +48,6 @@ export function TelefoneInput({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value]);
 
-  useEffect(() => {
-    if (!listaAberta) return;
-    function aoClicarFora(ev: MouseEvent) {
-      if (containerRef.current && !containerRef.current.contains(ev.target as Node)) {
-        setListaAberta(false);
-      }
-    }
-    document.addEventListener('mousedown', aoClicarFora);
-    return () => document.removeEventListener('mousedown', aoClicarFora);
-  }, [listaAberta]);
 
   function escolherPais(novoPais: PaisTelefone) {
     setPais(novoPais);
@@ -69,7 +66,7 @@ export function TelefoneInput({
       <button
         type="button"
         className="botao-pais-telefone"
-        onClick={() => setListaAberta((a) => !a)}
+        onClick={alternarLista}
         aria-haspopup="listbox"
         aria-expanded={listaAberta}
       >
@@ -86,7 +83,8 @@ export function TelefoneInput({
         required={required}
       />
 
-      {listaAberta && (
+      {/* Rodada 830: abre por cima da tela, fora do cartão. */}
+      <Flutuante ancora={containerRef} aberto={listaAberta} largura={260} refConteudo={listaRef}>
         <ul className="lista-pais-telefone" role="listbox">
           {PAISES_TELEFONE.map((item) => (
             <li key={`${item.sigla}-${item.codigo}`}>
@@ -99,7 +97,7 @@ export function TelefoneInput({
             </li>
           ))}
         </ul>
-      )}
+      </Flutuante>
     </div>
   );
 }

@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
+import { useListaSuspensa } from "../hooks/useListaSuspensa";
+import { Flutuante } from "./Flutuante";
 
 /**
  * Seleção de um ou vários motoristas (lista com caixas e busca).
@@ -13,18 +15,8 @@ export function SelecaoMultiplaMotoristas({
   selecionados: string[];
   onChange: (ids: string[]) => void;
 }) {
-  const [aberto, setAberto] = useState(false);
   const [busca, setBusca] = useState("");
-  const raiz = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!aberto) return;
-    function aoClicarFora(e: MouseEvent) {
-      if (raiz.current && !raiz.current.contains(e.target as Node)) setAberto(false);
-    }
-    document.addEventListener("mousedown", aoClicarFora);
-    return () => document.removeEventListener("mousedown", aoClicarFora);
-  }, [aberto]);
+  const { aberto, alternar: alternarLista, refCampo: raiz, refLista: lista } = useListaSuspensa();
 
   const marcados = useMemo(() => new Set(selecionados), [selecionados]);
   const visiveis = useMemo(() => {
@@ -53,7 +45,7 @@ export function SelecaoMultiplaMotoristas({
       <button
         type="button"
         className="secondary"
-        onClick={() => setAberto((v) => !v)}
+        onClick={alternarLista}
         aria-haspopup="listbox"
         aria-expanded={aberto}
         style={{
@@ -68,19 +60,15 @@ export function SelecaoMultiplaMotoristas({
         <span>{resumo}</span>
         <span aria-hidden="true">▾</span>
       </button>
-      {aberto && (
-        <div
-          className="card"
-          style={{
-            position: "absolute",
-            zIndex: 60,
-            top: "calc(100% + 4px)",
-            left: 0,
-            width: 280,
-            padding: 10,
-            boxShadow: "0 6px 20px rgba(0,0,0,0.2)",
-          }}
-        >
+      {/* Rodada 830: abre por cima da tela, fora do cartão. */}
+      <Flutuante
+        ancora={raiz}
+        aberto={aberto}
+        largura={280}
+        refConteudo={lista}
+        className="card"
+        style={{ padding: 10, margin: 0, boxShadow: "0 6px 20px rgba(0,0,0,0.2)" }}
+      >
           <input
             type="search"
             placeholder="Buscar motorista"
@@ -125,8 +113,7 @@ export function SelecaoMultiplaMotoristas({
               ))
             )}
           </div>
-        </div>
-      )}
+      </Flutuante>
     </div>
   );
 }

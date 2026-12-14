@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
+import { useListaSuspensa } from "../hooks/useListaSuspensa";
+import { Flutuante } from "./Flutuante";
 
 export interface OpcaoDownload {
   rotulo: string;
@@ -24,24 +25,7 @@ export function MenuDownload({
   titulo?: string;
   desabilitado?: boolean;
 }) {
-  const [aberto, setAberto] = useState(false);
-  const raiz = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    if (!aberto) return;
-    function fora(e: MouseEvent) {
-      if (raiz.current && !raiz.current.contains(e.target as Node)) setAberto(false);
-    }
-    function tecla(e: KeyboardEvent) {
-      if (e.key === "Escape") setAberto(false);
-    }
-    document.addEventListener("mousedown", fora);
-    document.addEventListener("keydown", tecla);
-    return () => {
-      document.removeEventListener("mousedown", fora);
-      document.removeEventListener("keydown", tecla);
-    };
-  }, [aberto]);
+  const { aberto, setAberto, alternar, refCampo: raiz, refLista: lista } = useListaSuspensa();
 
   const ocupado = opcoes.some((o) => o.carregando);
 
@@ -55,7 +39,7 @@ export function MenuDownload({
         aria-expanded={aberto}
         title={titulo}
         disabled={desabilitado}
-        onClick={() => setAberto((v) => !v)}
+        onClick={alternar}
       >
         {ocupado ? (
           <span style={{ fontSize: 12 }}>…</span>
@@ -67,8 +51,16 @@ export function MenuDownload({
           </svg>
         )}
       </button>
-      {aberto && (
-        <div className="menu-download-lista" role="menu">
+      {/* Rodada 830: abre por cima da tela, fora do cartão. */}
+      <Flutuante
+        ancora={raiz}
+        aberto={aberto}
+        largura={260}
+        alinhar="direita"
+        refConteudo={lista}
+        className="menu-download-lista"
+        role="menu"
+      >
           {opcoes.map((o) => (
             <button
               key={o.rotulo}
@@ -85,8 +77,7 @@ export function MenuDownload({
               {o.carregando ? "Gerando..." : o.rotulo}
             </button>
           ))}
-        </div>
-      )}
+      </Flutuante>
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { notificacoesDesktopAtivas } from "../utils/notificacoesDesktop";
+import { useListaSuspensa } from "../hooks/useListaSuspensa";
 import { EVENTO_PENDENCIAS_ATUALIZADAS } from "../utils/avisarPendenciasMudaram";
 import { useToast } from "./ToastProvider";
 import { useEffect, useRef, useState } from "react";
@@ -213,9 +214,9 @@ export function NotificationBell() {
   // Instrumento do banco de horas vencido ou perto de vencer.
   const [avisosInstrumento, setAvisosInstrumento] = useState<AvisoInstrumento[]>([]);
   const [avisosBanco, setAvisosBanco] = useState<AvisoBancoVencimento[]>([]);
-  const [aberto, setAberto] = useState(false);
   const [carregando, setCarregando] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
+  // Rodada 831: abrir/fechar, clicar fora e Esc no hook único das listas suspensas.
+  const { aberto, setAberto, refCampo: containerRef } = useListaSuspensa();
   const navigate = useNavigate();
   // ids já vistos nesta sessão do painel , evita notificar de novo o mesmo
   // alerta a cada poll, e evita notificar o backlog inteiro ao abrir a página.
@@ -411,18 +412,6 @@ export function NotificationBell() {
     }
   }
 
-  useEffect(() => {
-    function aoClicarFora(evento: MouseEvent) {
-      if (
-        containerRef.current &&
-        !containerRef.current.contains(evento.target as Node)
-      ) {
-        setAberto(false);
-      }
-    }
-    if (aberto) document.addEventListener("mousedown", aoClicarFora);
-    return () => document.removeEventListener("mousedown", aoClicarFora);
-  }, [aberto]);
 
   const quantidadeCritico = alertas.filter(
     (a) => a.severidade === "CRITICO",

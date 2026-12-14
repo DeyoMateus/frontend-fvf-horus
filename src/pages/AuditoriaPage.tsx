@@ -1,4 +1,5 @@
 import { inicioDoDiaLocalIso, fimDoDiaLocalIso } from "../utils/fusoHorario";
+import { Flutuante } from "../components/Flutuante";
 import { SeletorOcorrenciasAuditoria } from "../components/SeletorOcorrenciasAuditoria";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { useSelecao } from "../hooks/useSelecao";
@@ -59,6 +60,7 @@ export function AuditoriaPage() {
   const [buscaAtor, setBuscaAtor] = useState("");
   const [sugestoes, setSugestoes] = useState<AtorBuscado[]>([]);
   const [buscandoAtor, setBuscandoAtor] = useState(false);
+  const quemFezRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const termo = buscaAtor.trim();
@@ -195,7 +197,7 @@ export function AuditoriaPage() {
             onChange={(e) => setDataFim(e.target.value)}
           />
         </label>
-        <div style={{ position: "relative", minWidth: 260 }}>
+        <div ref={quemFezRef} style={{ position: "relative", minWidth: 260 }}>
           <label>
             Quem fez:{" "}
             <input
@@ -206,20 +208,14 @@ export function AuditoriaPage() {
               autoComplete="off"
             />
           </label>
-          {buscaAtor.trim().length >= 2 && (
-            <div
-              className="card"
-              style={{
-                position: "absolute",
-                zIndex: 60,
-                top: "calc(100% + 2px)",
-                left: 0,
-                width: 340,
-                maxHeight: 260,
-                overflowY: "auto",
-                padding: 6,
-              }}
-            >
+          {/* Rodada 830: abre por cima da tela, fora do cartão. */}
+          <Flutuante
+            ancora={quemFezRef}
+            aberto={buscaAtor.trim().length >= 2}
+            largura={340}
+            className="card"
+            style={{ padding: 6, margin: 0, boxShadow: "0 6px 20px rgba(0,0,0,0.2)" }}
+          >
               {buscandoAtor && (
                 <p style={{ margin: 4, fontSize: 13 }}>Buscando...</p>
               )}
@@ -259,8 +255,7 @@ export function AuditoriaPage() {
                   </label>
                 );
               })}
-            </div>
-          )}
+          </Flutuante>
           {atoresSel.length > 0 && (
             <div
               style={{

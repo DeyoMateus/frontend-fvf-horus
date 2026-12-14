@@ -533,16 +533,9 @@ export function PainelIndicadores() {
         </DicaAoPassar>
       </h2>
 
-      <div
-        className="card linha-filtros"
-        style={{
-          display: "flex",
-          gap: 16,
-          alignItems: "center",
-          flexWrap: "wrap",
-          marginBottom: 16,
-        }}
-      >
+      {/* Rodada 830: linha 1 = período + Atualizar/baixar; linha 2 = motorista e indicador. */}
+      <div className="card" style={{ marginBottom: 16, display: "flex", flexDirection: "column", gap: 12 }}>
+        <div className="linha-filtros">
         <label>
           Início
           <br />
@@ -584,10 +577,22 @@ export function PainelIndicadores() {
             </button>
           ))}
         </div>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <button onClick={() => carregarPainel()} disabled={atualizando}>
+            {atualizando ? "Atualizando…" : "Atualizar"}
+          </button>
+          <MenuDownload
+  desabilitado={exportando || atualizando}
+  opcoes={[
+    { rotulo: "Exportar Excel (RH)", onClick: exportar, carregando: exportando },
+  ]}
+/>
+        </div>
+        </div>
+        <div className="linha-filtros">
         {/* div (não label): a lista tem checkboxes com label próprio. */}
-        <div>
-          Motorista
-          <br />
+        <div style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+          <span style={{ fontSize: 13, fontWeight: 600 }}>Motorista</span>
           <SelecaoMultiplaMotoristas
             motoristas={motoristas}
             selecionados={motoristaIds}
@@ -615,17 +620,6 @@ export function PainelIndicadores() {
             <option value="alertas">Alertas</option>
           </select>
         </label>
-
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <button onClick={() => carregarPainel()} disabled={atualizando}>
-            {atualizando ? "Atualizando…" : "Atualizar"}
-          </button>
-          <MenuDownload
-  desabilitado={exportando || atualizando}
-  opcoes={[
-    { rotulo: "Exportar Excel (RH)", onClick: exportar, carregando: exportando },
-  ]}
-/>
         </div>
       </div>
 
