@@ -1,3 +1,4 @@
+import { avisarPendenciasMudaram } from "../utils/avisarPendenciasMudaram";
 import axios, { AxiosError, type AxiosRequestConfig, type AxiosResponse } from "axios";
 
 // Mesma lógica de tokens do backend (AuthModule): access token de vida
@@ -143,7 +144,14 @@ export async function tentarRefresh(): Promise<string | null> {
 // Se o access token expirou (401), tenta renovar uma vez com o refresh
 // token antes de desistir e mandar de volta pro login.
 api.interceptors.response.use(
-  (resp) => resp,
+  (resp) => {
+    // Rodada 834: qualquer ação que muda dados (tratar alerta, lançar ajuste, aprovar, responder…)
+    // avisa o sino para consultar as pendências na hora, sem esperar o próximo ciclo nem a troca de aba.
+    const metodo = (resp.config?.method ?? "get").toLowerCase();
+    const url = resp.config?.url ?? "";
+    if (metodo !== "get" && !/\/auth\//.test(url)) avisarPendenciasMudaram();
+    return resp;
+  },
   async (error: AxiosError) => {
     const original = error.config;
     if (

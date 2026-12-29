@@ -396,7 +396,13 @@ export function NotificationBell() {
       { jitterMs: JITTER_MS },
     );
     // Uma decisao (folga, ajuste, pedido do titular) atualiza o sino na hora.
-    const aoDecidir = () => void buscarPendencias();
+    // Rodada 834: qualquer ação que muda dados avisa (ver api/client); atualiza também os alertas
+    // e o radar, que antes só eram relidos no ciclo ou ao trocar de aba.
+    const aoDecidir = () => {
+      void buscarPendencias();
+      void buscar();
+      void buscarRadar();
+    };
     window.addEventListener(EVENTO_PENDENCIAS_ATUALIZADAS, aoDecidir);
     return () => {
       parar();

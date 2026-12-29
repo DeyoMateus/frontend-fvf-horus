@@ -22,6 +22,7 @@ export function SuperAdminLayout() {
         <nav>
           <NavLink to="/super-admin/grupos">Empresas cadastradas</NavLink>
           <NavLink to="/super-admin/auditoria">Auditoria da plataforma</NavLink>
+          <NavLink to="/super-admin/saude">Saúde do sistema</NavLink>
           <NavLink to="/super-admin/seguranca">Segurança</NavLink>
         </nav>
         <div className="sidebar-rodape">

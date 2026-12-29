@@ -154,3 +154,35 @@ export async function obterMeuPerfilSuperAdmin() {
 export async function informarMeuCpfSuperAdmin(cpf: string): Promise<void> {
   await superAdminApi.patch("/super-admin/me/cpf", { cpf });
 }
+
+
+// Rodada 840: tela "Saúde do sistema" (GET /super-admin/saude-do-sistema).
+export interface VerificacaoSaude {
+  chave: string;
+  ok: boolean;
+  detalhe: string;
+  aviso?: boolean;
+}
+
+export interface NsrDaEmpresaSaude {
+  empresaId: string;
+  razaoSocial: string;
+  pendentesAntigos: number;
+  eventosPendentesAntigos: number;
+  semLacuna: boolean;
+  contadorConfere: boolean;
+  foraDaCorrenteAntigos: number;
+  problemaNaCorrente: string | null;
+}
+
+export interface SaudeDoSistema {
+  saudavel: boolean;
+  verificadoEm: string;
+  verificacoes: VerificacaoSaude[];
+  nsrPorEmpresa: NsrDaEmpresaSaude[];
+}
+
+export async function obterSaudeDoSistema(): Promise<SaudeDoSistema> {
+  const { data } = await superAdminApi.get<SaudeDoSistema>("/super-admin/saude-do-sistema");
+  return data;
+}

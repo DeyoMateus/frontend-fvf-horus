@@ -37,6 +37,7 @@ const SuperAdminDashboardPage = lazy(() => import("./pages/SuperAdminDashboardPa
 const SuperAdminSegurancaPage = lazy(() => import("./pages/SuperAdminSegurancaPage").then((m) => ({ default: m.SuperAdminSegurancaPage })));
 const SuperAdminGrupoDetailPage = lazy(() => import("./pages/SuperAdminGrupoDetailPage").then((m) => ({ default: m.SuperAdminGrupoDetailPage })));
 const SuperAdminAuditoriaPage = lazy(() => import("./pages/SuperAdminAuditoriaPage").then((m) => ({ default: m.SuperAdminAuditoriaPage })));
+const SuperAdminSaudePage = lazy(() => import("./pages/SuperAdminSaudePage").then((m) => ({ default: m.SuperAdminSaudePage })));
 const EventoIntegridadePage = lazy(() => import("./pages/EventoIntegridadePage").then((m) => ({ default: m.EventoIntegridadePage })));
 const EsqueciSenhaPage = lazy(() => import("./pages/EsqueciSenhaPage").then((m) => ({ default: m.EsqueciSenhaPage })));
 const RedefinirSenhaPage = lazy(() => import("./pages/RedefinirSenhaPage").then((m) => ({ default: m.RedefinirSenhaPage })));
@@ -148,6 +149,10 @@ export function App() {
                     <Route
                       path="/super-admin/seguranca"
                       element={<SuperAdminSegurancaPage />}
+                    />
+                    <Route
+                      path="/super-admin/saude"
+                      element={<SuperAdminSaudePage />}
                     />
                   </Route>
                 </Route>
