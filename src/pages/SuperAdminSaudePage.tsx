@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { DicaAoPassar } from "../components/DicaAoPassar";
-import { obterSaudeDoSistema, type SaudeDoSistema, type VerificacaoSaude } from "../api/superAdmin";
+import { usePrompt } from "../components/PromptProvider";
+import {
+  obterSaudeDoSistema,
+  registrarTratamentoDeQuebra,
+  type NsrDaEmpresaSaude,
+  type SaudeDoSistema,
+  type VerificacaoSaude,
+} from "../api/superAdmin";
 
 /** Nome em português de cada verificação do monitor. */
 const NOMES: Record<string, string> = {
@@ -33,6 +40,31 @@ export function SuperAdminSaudePage() {
   const [estado, setEstado] = useState<SaudeDoSistema | null>(null);
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  const [mensagem, setMensagem] = useState<string | null>(null);
+  const prompt = usePrompt();
+
+  // Rodada 842: o super admin registra a investigação da quebra; o AFD do trecho volta a sair com nota.
+  async function tratarQuebra(empresa: NsrDaEmpresaSaude, nsr: number, motivo: string) {
+    const conclusao = await prompt(
+      `${empresa.razaoSocial}, NSR ${nsr}: ${motivo}. Descreva a investigação: a causa encontrada, o que foi consultado (backup, trilha de auditoria, corrente do motorista) e as providências. O registro é permanente e o texto vai na nota de tratamento entregue junto com o AFD.`,
+      {
+        titulo: "Registrar investigação da quebra",
+        multilinha: true,
+        textoConfirmar: "Registrar investigação",
+        validar: (v) =>
+          v.trim().length < 30 ? "Descreva com pelo menos 30 caracteres." : v.trim().length > 2000 ? "No máximo 2000 caracteres." : null,
+      },
+    );
+    if (conclusao == null) return;
+    try {
+      await registrarTratamentoDeQuebra(empresa.empresaId, nsr, conclusao.trim());
+      setMensagem(`Investigação do NSR ${nsr} registrada. O AFD desse trecho volta a ser gerado, com a nota de tratamento.`);
+      carregar();
+    } catch (err) {
+      const msg = (err as { response?: { data?: { message?: unknown } } })?.response?.data?.message;
+      setErro(typeof msg === "string" ? msg : "Não foi possível registrar a investigação.");
+    }
+  }
 
   const carregar = useCallback(() => {
     setCarregando(true);
@@ -91,6 +123,7 @@ export function SuperAdminSaudePage() {
       </div>
 
       {erro && <p className="error-text">{erro}</p>}
+      {mensagem && <p style={{ color: "#166534", fontSize: 13 }}>{mensagem}</p>}
 
       {estado && (
         <>
@@ -141,6 +174,7 @@ export function SuperAdminSaudePage() {
                   <thead>
                     <tr>
                       <th>Empresa</th>
+                      <th>CNPJ</th>
                       <th>Sem NSR (+90 min)</th>
                       <th>Sequência</th>
                       <th>Fora da corrente (+90 min)</th>
@@ -151,6 +185,7 @@ export function SuperAdminSaudePage() {
                     {estado.nsrPorEmpresa.map((e) => (
                       <tr key={e.empresaId}>
                         <td>{e.razaoSocial}</td>
+                        <td style={{ whiteSpace: "nowrap" }}>{e.cnpj ?? ""}</td>
                         <td>{e.pendentesAntigos + e.eventosPendentesAntigos}</td>
                         <td>
                           {e.semLacuna && e.contadorConfere ? (
@@ -176,6 +211,57 @@ export function SuperAdminSaudePage() {
                     ))}
                   </tbody>
                 </table>
+                {estado.nsrPorEmpresa.some((e) => (e.quebras ?? []).length > 0) && (
+                  <>
+                    <h4 style={{ marginBottom: 6 }}>
+                      Quebras na corrente{" "}
+                      <DicaAoPassar label="Sobre as quebras">
+                        Enquanto uma quebra não tem investigação registrada, o AFD do trecho não é gerado.
+                        Depois do registro, o AFD volta a sair acompanhado de uma nota de tratamento com a
+                        conclusão. A corrente não é corrigida nem reescrita: a quebra continua registrada.
+                      </DicaAoPassar>
+                    </h4>
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Empresa</th>
+                          <th>NSR</th>
+                          <th>Problema</th>
+                          <th>Investigação</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {estado.nsrPorEmpresa.flatMap((e) =>
+                          (e.quebras ?? []).map((q) => (
+                            <tr key={`${e.empresaId}-${q.nsr}`}>
+                              <td>
+                                {e.razaoSocial}
+                                {e.cnpj ? ` (CNPJ ${e.cnpj})` : ""}
+                              </td>
+                              <td>{q.nsr}</td>
+                              <td style={{ whiteSpace: "normal" }}>{q.motivo}</td>
+                              <td style={{ whiteSpace: "normal" }}>
+                                {q.tratamento ? (
+                                  <>
+                                    <span className="badge ok">Registrada</span>{" "}
+                                    <span style={{ fontSize: 12 }}>
+                                      {new Date(q.tratamento.registradoEm).toLocaleString("pt-BR")} por{" "}
+                                      {q.tratamento.superAdminEmail}: {q.tratamento.conclusao}
+                                    </span>
+                                  </>
+                                ) : (
+                                  <button className="secondary" onClick={() => void tratarQuebra(e, q.nsr, q.motivo)}>
+                                    Registrar investigação
+                                  </button>
+                                )}
+                              </td>
+                            </tr>
+                          )),
+                        )}
+                      </tbody>
+                    </table>
+                  </>
+                )}
               </>
             )}
           </div>

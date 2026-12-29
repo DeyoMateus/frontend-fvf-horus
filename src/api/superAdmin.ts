@@ -167,12 +167,19 @@ export interface VerificacaoSaude {
 export interface NsrDaEmpresaSaude {
   empresaId: string;
   razaoSocial: string;
+  cnpj?: string;
   pendentesAntigos: number;
   eventosPendentesAntigos: number;
   semLacuna: boolean;
   contadorConfere: boolean;
   foraDaCorrenteAntigos: number;
   problemaNaCorrente: string | null;
+  /** Rodada 842: quebras conhecidas da corrente, com a investigação registrada (se houver). */
+  quebras?: Array<{
+    nsr: number;
+    motivo: string;
+    tratamento: { conclusao: string; superAdminEmail: string; registradoEm: string } | null;
+  }>;
 }
 
 export interface SaudeDoSistema {
@@ -180,6 +187,15 @@ export interface SaudeDoSistema {
   verificadoEm: string;
   verificacoes: VerificacaoSaude[];
   nsrPorEmpresa: NsrDaEmpresaSaude[];
+}
+
+/** Rodada 842: registra a investigação de uma quebra na corrente do AFD da empresa. */
+export async function registrarTratamentoDeQuebra(empresaId: string, nsr: number, conclusao: string) {
+  const { data } = await superAdminApi.post(
+    `/super-admin/saude-do-sistema/empresas/${empresaId}/quebras-da-corrente/${nsr}/tratamento`,
+    { conclusao },
+  );
+  return data;
 }
 
 export async function obterSaudeDoSistema(): Promise<SaudeDoSistema> {

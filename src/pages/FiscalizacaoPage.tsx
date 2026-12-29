@@ -97,16 +97,19 @@ export function FiscalizacaoPage() {
   async function onBaixarAfd() {
     if (!empresaId) return;
     setErroAfd(null);
+    setAvisoAfd(null);
     setGerandoAfd(true);
     try {
-      await baixarAfd(
+      const comNota = await baixarAfd(
         empresaId,
         inicioDoDiaLocalIso(inicio),
         fimDoDiaLocalIso(fim),
       );
-    } catch {
+      if (comNota) setAvisoAfd(AVISO_NOTA_TRATAMENTO);
+    } catch (err) {
       setErroAfd(
-        "Não foi possível gerar o AFD (confira se o CNPJ tem o registro INPI/AFD cadastrado, veja Empresas).",
+        (await mensagemDoServidor(err)) ??
+          "Não foi possível gerar o AFD (confira se o CNPJ tem o registro INPI/AFD cadastrado, veja Empresas).",
       );
     } finally {
       setGerandoAfd(false);
@@ -119,18 +122,19 @@ export function FiscalizacaoPage() {
     setAvisoAfd(null);
     setGerandoAfd(true);
     try {
-      const aviso = await baixarAfdAssinado(
+      const { aviso, comNota } = await baixarAfdAssinado(
         empresaId,
         inicioDoDiaLocalIso(inicio),
         fimDoDiaLocalIso(fim),
       );
-      setAvisoAfd(aviso);
+      setAvisoAfd([aviso, comNota ? AVISO_NOTA_TRATAMENTO : null].filter(Boolean).join(" ") || null);
     } catch (err) {
       const codigo = (err as { response?: { data?: { codigo?: string } } })?.response?.data?.codigo;
       setErroAfd(
         codigo === "CERTIFICADO_FVF_NAO_CONFIGURADO"
           ? "O certificado de assinatura da FVF ainda não está configurado neste ambiente. Baixe o AFD sem assinatura."
-          : "Não foi possível gerar o AFD assinado (confira o registro INPI/AFD do CNPJ, veja Empresas).",
+          : (await mensagemDoServidor(err)) ??
+              "Não foi possível gerar o AFD assinado (confira o registro INPI/AFD do CNPJ, veja Empresas).",
       );
     } finally {
       setGerandoAfd(false);
@@ -356,4 +360,27 @@ export function FiscalizacaoPage() {
       </div>
     </div>
   );
+}
+
+/** Rodada 842: aviso quando o AFD sai acompanhado da nota de tratamento de quebra da corrente. */
+const AVISO_NOTA_TRATAMENTO =
+  "Este período tem quebra na corrente de hash já investigada: junto com o AFD foi baixada a NOTA DE TRATAMENTO. Entregue os dois arquivos juntos.";
+
+/**
+ * Mensagem que o servidor mandou num erro de negócio (409, 400), inclusive quando a resposta veio
+ * como Blob (download). Sem mensagem legível, devolve null e a tela usa o texto padrão.
+ */
+async function mensagemDoServidor(err: unknown): Promise<string | null> {
+  const resp = (err as { response?: { status?: number; data?: unknown } })?.response;
+  if (!resp || (resp.status !== 409 && resp.status !== 400)) return null;
+  let dados = resp.data;
+  if (dados instanceof Blob) {
+    try {
+      dados = JSON.parse(await dados.text());
+    } catch {
+      return null;
+    }
+  }
+  const msg = (dados as { message?: unknown })?.message;
+  return typeof msg === "string" ? msg : Array.isArray(msg) ? msg.join(" ") : null;
 }
